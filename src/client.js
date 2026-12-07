@@ -275,6 +275,19 @@ window.__ModuleLoader__.load({
 ::highlight(dsh-we-var){color:var(--shiki-token-parameter,var(--dsw-alias-label-primary))}
 ::highlight(dsh-we-pun){color:var(--shiki-token-punctuation,var(--dsw-alias-label-secondary))}
 ::highlight(dsh-we-lnk){color:var(--shiki-token-link,var(--dsw-alias-brand-primary))}
+/* 查找命中的两档高亮：全部命中是淡底，当前命中是实底（与编辑器里的查找框配套）。
+   底色带硬编码兜底 —— 皮肤把 brand-primary 改成和常态同色时，命中就完全看不出来了。 */
+::highlight(dsh-we-find){background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 22%,transparent)}
+::highlight(dsh-we-find-cur){background:var(--dsw-alias-brand-primary,#4d6bfe);color:#fff}
+.dsh-we-find{position:absolute;top:6px;right:14px;z-index:2;display:flex;align-items:center;gap:4px;max-width:min(360px,calc(100% - 28px));padding:3px 4px 3px 8px;border-radius:var(--dsw-radius-sm,6px);border:.5px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);box-shadow:0 4px 12px rgba(0,0,0,.16)}
+.dsh-we-find-input{flex:1 1 auto;min-width:64px;height:22px;padding:0 4px;border:none;border-bottom:.5px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;outline:none}
+.dsh-we-find-input:focus{border-bottom-color:var(--dsw-alias-brand-primary,#4d6bfe)}
+.dsh-we-find-count{flex:none;font-size:12px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dsh-we-find-tool{flex:none;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px;border:none;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;cursor:pointer}
+.dsh-we-find-tool:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+.dsh-we-find-tool:disabled{opacity:.4;cursor:not-allowed}
+.dsh-we-find-tool[data-active="true"]{color:var(--dsw-alias-brand-primary,#4d6bfe);background:var(--dsw-alias-bg-layer-2)}
+.dsh-we-find-count[data-tone="warn"]{color:var(--dsw-alias-state-warn-primary)}
 .dsh-we-message{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:16px 20px;text-align:center;color:var(--dsw-alias-label-secondary);line-height:1.6;white-space:normal}
 .dsh-wi-body{flex:1 1 auto;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:12px;background:var(--dsw-alias-bg-layer-2)}
 .dsh-wi-image{max-width:100%;max-height:100%;object-fit:contain}
@@ -287,6 +300,16 @@ window.__ModuleLoader__.load({
 .dsh-wef-tool{width:26px;height:26px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
 .dsh-wef-tool:hover:not(:disabled){color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2))}
 .dsh-wef-tool:disabled{opacity:.4;cursor:not-allowed}
+.dsh-wef-tool[data-active="true"]{color:var(--dsw-alias-brand-primary,#4d6bfe);background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2))}
+/* 树内筛选条：与查找框同一个形状（图标 + 输入 + 计数 + 关闭），换的只是作用对象。 */
+.dsh-wef-filter{flex:none;display:flex;align-items:center;gap:4px;height:34px;padding:0 6px 0 12px;border-bottom:.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.dsh-wef-filter-icon{flex:none;display:inline-flex;color:var(--dsw-alias-label-tertiary)}
+.dsh-wef-filter-input{flex:1 1 auto;min-width:0;height:22px;padding:0 4px;border:none;border-bottom:.5px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;outline:none}
+.dsh-wef-filter-input:focus{border-bottom-color:var(--dsw-alias-brand-primary,#4d6bfe)}
+.dsh-wef-filter-count{flex:none;font-size:12px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dsh-wef-filter-count[data-tone="warn"]{color:var(--dsw-alias-state-warn-primary)}
+.dsh-wef-filter-close{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.dsh-wef-filter-close:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2))}
 .dsh-wef-banner{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12px;background:var(--dsw-alias-bg-layer-2);border-bottom:.5px solid var(--dsw-alias-border-l1)}
 .dsh-wef-banner[data-tone="error"]{color:var(--dsw-alias-state-error-primary)}
 .dsh-wef-banner[data-tone="warn"]{color:var(--dsw-alias-state-warn-primary)}
@@ -359,6 +382,15 @@ window.__ModuleLoader__.load({
       'action.deleteConfirm': '确认删除',
       'action.deleteForce': '仍然删除',
       'action.cancel': '取消',
+      'find.open': '查找',
+      'find.openTitle': '在本文里查找（不用快捷键）',
+      'find.placeholder': '查找',
+      'find.next': '下一处',
+      'find.prev': '上一处',
+      'find.case': '区分大小写',
+      'find.close': '关闭查找',
+      'find.noMatch': '没有匹配',
+      'find.count': '{index}/{count}',
       'editor.label': '文件内容编辑框',
       'status.loading': '读取中…',
       'status.clean': '已与磁盘同步',
@@ -456,15 +488,17 @@ window.__ModuleLoader__.load({
       'files.terminal.noInput': '终端开了，但拿不到它的输入面，没能切到该目录。',
       'files.terminal.timeout': '终端开了，但等它可写超时，没能自动切到该目录。',
       'files.batchList': '批量列目录 (F2)',
+      'files.filter': '搜索文件与目录',
+      'files.filterTitle': '按名字或路径筛选（就地过滤已加载的层级，不读盘）',
+      'files.filterPlaceholder': '筛选名字或路径',
+      'files.filterCount': '{count} 项',
+      'files.filterNone': '没有匹配项',
+      'files.filterClear': '清除筛选',
       'files.batchListTitle': '已选 {count} 个目录的内容',
       'files.copyEntries': '复制条目列表',
       'files.noEntries': '没有条目',
       'files.close': '关闭',
-      'search.placeholder': '搜索文件内容…',
-      'search.loading': '搜索中…',
-      'search.noResults': '没有找到匹配项',
-      'search.failed': '搜索失败',
-      'search.noSession': '当前没有可用的会话，请先选择一个会话。',
+      'files.noSession': '当前没有可用的会话，请先选择一个会话。',
       'image.title': '预览 {name}',
       'image.alt': '图片预览',
       'image.loading': '读取中…',
@@ -513,6 +547,15 @@ window.__ModuleLoader__.load({
       'action.deleteConfirm': 'Confirm delete',
       'action.deleteForce': 'Delete anyway',
       'action.cancel': 'Cancel',
+      'find.open': 'Find',
+      'find.openTitle': 'Find in this file (no shortcut needed)',
+      'find.placeholder': 'Find',
+      'find.next': 'Next match',
+      'find.prev': 'Previous match',
+      'find.case': 'Match case',
+      'find.close': 'Close find',
+      'find.noMatch': 'No match',
+      'find.count': '{index}/{count}',
       'editor.label': 'File content editor',
       'status.loading': 'Loading…',
       'status.clean': 'In sync with disk',
@@ -638,15 +681,17 @@ window.__ModuleLoader__.load({
       'send.failed.path': 'This file path cannot be represented as a reference safely.',
       'send.failed.clipboard': 'The browser refused clipboard access; use Ctrl/Cmd+C instead.',
       'files.batchList': 'Batch list directories (F2)',
+      'files.filter': 'Search files and folders',
+      'files.filterTitle': 'Filter by name or path (client-side over loaded levels, no disk read)',
+      'files.filterPlaceholder': 'Filter name or path',
+      'files.filterCount': '{count} items',
+      'files.filterNone': 'No match',
+      'files.filterClear': 'Clear filter',
       'files.batchListTitle': 'Contents of {count} selected directories',
       'files.copyEntries': 'Copy entries',
       'files.noEntries': 'No entries',
       'files.close': 'Close',
-      'search.placeholder': 'Search file contents…',
-      'search.loading': 'Searching…',
-      'search.noResults': 'No matches found',
-      'search.failed': 'Search failed',
-      'search.noSession': 'No available session. Please select a session first.',
+      'files.noSession': 'No available session. Please select a session first.',
     }
 
     /**
@@ -822,6 +867,99 @@ window.__ModuleLoader__.load({
     }
 
     /* path-tools:end */
+
+    /* find:start —— 编辑器内查找的纯函数（不碰 React / DOM）。调试脚本按这两个标记截出来单独跑。 */
+
+    /** 查找框的输入上限（字符）：再长就不是「找一个词」了，截断免得每轮渲染做无谓的扫描。 */
+    const FIND_MAX_QUERY = 256
+
+    /**
+     * 一次扫描最多记多少个命中。
+     *
+     * 命中数只是用来显示 `3/918` 并给上一处 / 下一处定位，没必要把百万级偏移全留在内存里；
+     * 到顶就停（仍然是「找到了」，只是不再继续数）。
+     */
+    const FIND_MAX_MATCHES = 5000
+
+    /**
+     * 「没有命中」的**同一个**空数组。
+     *
+     * 每次重算都 `return []` 会让依赖它的渲染每轮都认为「值变了」（新引用），而查找高亮的
+     * layout effect 正是按依赖触发的 —— 那就变成每渲染一次就重建一遍全部 Range。用同一个
+     * 常量把「没有命中」这一档钉死。
+     */
+    const NO_FIND_MATCHES = []
+
+    /**
+     * 把查找词归一：截断到上限；大小写敏感时原样，不敏感时统一成小写。
+     *
+     * 大小写不敏感走 `toLowerCase` 而不是 `localeCompare` 那套：这里要的是**字符串相等**，
+     * 而且查找范围是同一个文档内部的偏移，locale 相关的比较规则只会引入不可预测性。
+     * @param text - 输入框里的原文。
+     * @param caseSensitive - 是否区分大小写。
+     * @returns 归一后的查找词；空串表示「没有查找词」。
+     */
+    function normalizeFindQuery(text, caseSensitive) {
+      const value = typeof text === 'string' ? text.slice(0, FIND_MAX_QUERY) : ''
+      return caseSensitive === true ? value : value.toLowerCase()
+    }
+
+    /**
+     * 在一段正文里找全部命中，返回每个命中在**归一后正文**里的起始偏移。
+     *
+     * 正文必须是 `normalizeNewlines` 之后的那份（与高亮层同一个字符串）：Range 就按这些偏移
+     * 建在当前那个文本节点上，差一个字符高亮就会整体错位。
+     * @param text - 已归一成 LF 的正文。
+     * @param query - 归一后的查找词。
+     * @param caseSensitive - 是否区分大小写。
+     * @returns 命中起始偏移数组（升序、不重叠）；没有查找词或没命中时是空数组。
+     */
+    function findTextMatches(text, query, caseSensitive) {
+      if (typeof text !== 'string' || typeof query !== 'string' || query === '') return []
+      const haystack = caseSensitive === true ? text : text.toLowerCase()
+      const out = []
+      let from = 0
+      while (from <= haystack.length - query.length && out.length < FIND_MAX_MATCHES) {
+        const at = haystack.indexOf(query, from)
+        if (at === -1) break
+        out.push(at)
+        // 按「整词前进」推进而不是 `at + 1`：重叠命中（`aaa` 里找 `aa`）会让上一处 / 下一处
+        // 在同一个位置来回跳，用户看到的是「点了没反应」。
+        from = at + query.length
+      }
+      return out
+    }
+
+    /**
+     * 上一处 / 下一处：在命中数组上环形移动一格。
+     *
+     * 环形是刻意的（VS Code 同款）：在最后一处按「下一处」回第一处，否则用户要手动滚回去。
+     * @param count - 命中总数。
+     * @param current - 当前下标（-1 表示还没定位过）。
+     * @param step - `1` 往下、`-1` 往上。
+     * @returns 新的下标；没有命中时返回 -1。
+     */
+    function stepFindIndex(count, current, step) {
+      if (typeof count !== 'number' || count <= 0) return -1
+      if (current === null || current === undefined || current < 0 || current >= count) {
+        return step === -1 ? count - 1 : 0
+      }
+      return (current + (step === -1 ? -1 : 1) + count) % count
+    }
+
+    /**
+     * 定位之后「当前命中」下标的重算：输入变了、正文变了，旧下标可能已经越界。
+     * @param count - 命中总数。
+     * @param previous - 之前的下标。
+     * @returns 落在范围内的下标；没有命中时 -1。
+     */
+    function clampFindIndex(count, previous) {
+      if (typeof count !== 'number' || count <= 0) return -1
+      if (typeof previous !== 'number' || previous < 0) return 0
+      return previous >= count ? count - 1 : previous
+    }
+
+    /* find:end */
 
     /**
      * 文本里某个偏移所在的行号（1 起）。
@@ -1095,6 +1233,9 @@ window.__ModuleLoader__.load({
       more: ['M3.6 8h.01', 'M8 8h.01', 'M12.4 8h.01'],
       sort: ['M4.4 3.2v9.6', 'M2.4 5.2 4.4 3.2 6.4 5.2', 'M11.6 12.8V3.2', 'M9.6 10.8l2 2 2-2'],
       send: ['M2.2 8h9.4', 'M8.4 4.4 11.8 8l-3.4 3.6'],
+      // 放大镜：镜面圆 + 斜手柄。两个开口弧（`a` 命令）拼成一个圈，比四段贝塞尔好读。
+      search: ['M6.9 2.6a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 1 0 0-8.6', 'M10.2 10.2 13.5 13.5'],
+      close: ['M4.4 4.4 11.6 11.6', 'M11.6 4.4 4.4 11.6'],
     }
 
     /**
@@ -1709,6 +1850,83 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** 查找命中的两档高亮在 `CSS.highlights` 里的名字（样式表里各有一条 `::highlight()` 规则）。 */
+    const FIND_HIGHLIGHT = 'dsh-we-find'
+    const FIND_HIGHLIGHT_CUR = 'dsh-we-find-cur'
+
+    /**
+     * 编辑器实例的查找态：`实例 id → { node, matches, current }`。
+     *
+     * 与 `highlightSources` 分开的另一张表，因为两者**生命周期不同**：语法高亮跟着正文变，
+     * 查找态跟着查找框变（查找框一关就得把命中高亮摘掉，正文高亮却要继续）。合并成一张表
+     * 的话，关查找必然会顺手把语法高亮也重建掉 —— 那是另外九条高亮名，不该被查找连累。
+     * @type {Map<string, { node: Node | null, matches: number[], length: number, current: number }>}
+     */
+    const findSources = new Map()
+
+    /**
+     * 重建查找命中高亮（全部命中一条淡底，当前命中一条实底）。
+     *
+     * 只有当前这一处进 `dsh-we-find-cur`、其余进 `dsh-we-find`：两档底色让「我现在在第几处」
+     * 一眼可辨，否则 918 处命中在屏上是一片同色的黄块。
+     * @param registry - `CSS.highlights`。
+     * @returns 无。
+     */
+    function rebuildFindHighlights(registry) {
+      registry.delete(FIND_HIGHLIGHT)
+      registry.delete(FIND_HIGHLIGHT_CUR)
+      const all = []
+      const current = []
+      for (const source of findSources.values()) {
+        if (source.node === null || source.matches.length === 0) continue
+        const length = source.length
+        if (typeof length !== 'number' || length <= 0) continue
+        source.matches.forEach((offset, index) => {
+          try {
+            const range = document.createRange()
+            range.setStart(source.node, offset)
+            range.setEnd(source.node, offset + length)
+            if (index === source.current) current.push(range)
+            else all.push(range)
+          } catch {
+            // 偏移越界（正文刚被换掉、状态还是旧的）时跳过这一处：高亮少画几个无所谓，
+            // 让 Range 抛错冒到 React 那里就是整块正文白掉。
+          }
+        })
+      }
+      if (all.length > 0) registry.set(FIND_HIGHLIGHT, new Highlight(...all))
+      if (current.length > 0) registry.set(FIND_HIGHLIGHT_CUR, new Highlight(...current))
+    }
+
+    /**
+     * 登记 / 更新一个实例的查找态并重建命中高亮。
+     * @param id - 实例 id。
+     * @param scope - 高亮层元素（Range 要建在它里面的那个文本节点上）。
+     * @param matches - 命中起始偏移。
+     * @param length - 每处命中的长度（查找词的长度）。
+     * @param current - 当前命中的下标（-1 表示没有）。
+     * @returns 无。
+     */
+    function applyFindHighlights(id, scope, matches, length, current) {
+      const registry = highlightRegistry()
+      if (registry === undefined) return
+      const first = scope === null ? null : scope.firstChild
+      const node = first !== null && first.nodeType === 3 ? first : null
+      findSources.set(id, { node: node, matches: matches, length: length, current: current })
+      rebuildFindHighlights(registry)
+    }
+
+    /**
+     * 摘掉一个实例的查找态并重建命中高亮（关查找框 / 卸载时调用）。
+     * @param id - 实例 id。
+     * @returns 无。
+     */
+    function releaseFindHighlights(id) {
+      if (!findSources.delete(id)) return
+      const registry = highlightRegistry()
+      if (registry !== undefined) rebuildFindHighlights(registry)
+    }
+
     /**
      * 「输入框哨兵」：渲染 `null`，唯一作用是把本会话的 `inputActions`（对话输入框的公开
      * 写入面）登记进模块级 `inputTargets`，供编辑器正文的「发送到 DSH」取用；卸载即删。
@@ -1763,6 +1981,14 @@ window.__ModuleLoader__.load({
         const [send, setSend] = React.useState({ phase: 'idle' })
         /** 菜单里那几项「就地动作」的提示（复制路径 / 在终端打开），查询与文件树共用同一个状态机。 */
         const { notice, showNotice, dismissNotice } = useNotice()
+        /**
+         * 查找框：`null` = 关着，否则是 `{ query, caseSensitive, index }`。
+         *
+         * 只存**输入**（查找词、是否区分大小写、当前第几处）；命中数组由这三个 + 正文派生
+         * （`findOffsets`），不另存一份 —— 存了就会在用户打字时跟正文脱节，而正文是每键都变的。
+         * 打开**不绑快捷键**：状态条上那颗「查找」按钮是唯一入口（用户明确要求不要快捷键）。
+         */
+        const [find, setFind] = React.useState(null)
 
         const draftRef = React.useRef(draft)
         draftRef.current = draft
@@ -1783,6 +2009,27 @@ window.__ModuleLoader__.load({
         const language = React.useMemo(() => languageOfPath(path), [path])
         /** 高亮层显示的正文：与 textarea 的 value 同一形态（LF 归一）。 */
         const highlightText = React.useMemo(() => normalizeNewlines(draft), [draft])
+        /** 归一后的查找词（区分大小写时原样，否则小写）；查找框关着时是空串。 */
+        const findQuery = find === null ? '' : normalizeFindQuery(find.query, find.caseSensitive)
+        /** 每处命中的长度 = 查找词长度（归一不会改长度，所以可以直接用原文的）。 */
+        const findLength = find === null ? 0 : find.query.length
+        /**
+         * 全部命中的起始偏移。
+         *
+         * **每次正文 / 查找词 / 大小写变化都重算**（同步纯函数，上限 `FIND_MAX_MATCHES` 就停）：
+         * 命中是相对当前正文的位置，正文一变旧位置立刻作废，缓冲它只会画出错位的高亮。
+         */
+        const findOffsets = React.useMemo(() => {
+          if (find === null || findQuery === '') return NO_FIND_MATCHES
+          try {
+            return findTextMatches(highlightText, findQuery, find.caseSensitive)
+          } catch {
+            // 查找绝不能连累正文：算不出来就当没命中（高亮不画，正文照旧）。
+            return NO_FIND_MATCHES
+          }
+        }, [findQuery, find === null ? false : find.caseSensitive, highlightText])
+        /** 当前命中的下标：输入变了之后旧下标可能越界，这里按命中数收窄（不写回 state）。 */
+        const findCurrent = clampFindIndex(findOffsets.length, find === null ? -1 : find.index)
         const lineNumbersText = React.useMemo(() => {
           if (highlightText === '') return '1'
           const lines = highlightText.split('\n')
@@ -1872,6 +2119,26 @@ window.__ModuleLoader__.load({
 
         // 卸载时把自己的高亮源摘掉（否则全局注册表里会留下一堆指向已卸载节点的 Range）。
         React.useEffect(() => () => { releaseHighlights(highlightId.current) }, [])
+
+        // 查找命中：全部命中一条淡底、当前命中一条实底。依赖是「命中数组 + 当前下标」——
+        // 关查找框时 `findOffsets` 是那个共享空数组、`findCurrent` 是 -1，这里就顺手把两条
+        // 高亮名删掉（不影响另外 9 条语法高亮名，那是 `highlightSources` 的账，见约束 18）。
+        React.useLayoutEffect(() => {
+          try {
+            if (find === null || findOffsets.length === 0) {
+              releaseFindHighlights(highlightId.current)
+              return
+            }
+            applyFindHighlights(highlightId.current, hlRef.current, findOffsets, findLength, findCurrent)
+          } catch {
+            // 与语法高亮同一条原则：查找画不出来最多是不画，绝不能让正文白掉。
+            releaseFindHighlights(highlightId.current)
+          }
+        }, [findOffsets, findCurrent, findLength, find === null])
+
+        // 卸载时把查找高亮也摘掉（另一张表，所以是另一个 release；漏了它就是一条指向已卸载节点的 Range）。
+        React.useEffect(() => () => { releaseFindHighlights(highlightId.current) }, [])
+
 
 
         // 面板被拖动、窗口缩放时 textarea 的宽度会变，而 React 不一定重渲染 —— 用
@@ -2041,6 +2308,73 @@ window.__ModuleLoader__.load({
           if (area === null) return ''
           return area.value.slice(area.selectionStart ?? 0, area.selectionEnd ?? 0)
         }
+
+        /**
+         * 把某一处命中滚进视野。
+         *
+         * 不用 `scrollIntoView`（那是给元素用的，高亮层里只有一个文本节点，没有可滚的块）。
+         * 按「行号 × 行高」估 y，并留一屏的三分之一当作余量 —— 命中贴在顶边或底边时人眼
+         * 很难确认「就是这一处」。
+         * @param offset - 要定位的命中偏移。
+         * @returns 无。
+         */
+        const revealOffset = (offset) => {
+          const area = areaRef.current
+          if (area === null || typeof offset !== 'number') return
+          // 行号走工厂作用域的 `lineNumberOf`（右键菜单算引用行号也是它），不再写第二份。
+          const line = lineNumberOf(highlightText, offset)
+          const lineHeight = parseFloat(globalThis.getComputedStyle?.(area).lineHeight ?? '21') || 21
+          const margin = area.clientHeight > 0 ? Math.floor(area.clientHeight / 3) : 0
+          const target = (line - 1) * lineHeight
+          if (target < area.scrollTop + margin) {
+            area.scrollTop = Math.max(0, target - margin)
+          } else if (target > area.scrollTop + area.clientHeight - margin - lineHeight) {
+            area.scrollTop = target - area.clientHeight + margin + lineHeight
+          }
+          // 高亮层是独立滚动的：滚完立刻贴一次，否则可见文字与光标会差一屏。
+          syncHighlight()
+          syncGutter()
+        }
+
+        /** 当前命中滚进视野（正文/查找词变化后由下面的 layout effect 调）。 */
+        const revealCurrentMatch = () => {
+          if (findOffsets.length === 0) return
+          revealOffset(findOffsets[findCurrent < 0 ? 0 : findCurrent])
+        }
+
+        /**
+         * 上一处 / 下一处：环形移动一格，并把那一处滚进视野。
+         *
+         * `revealOffset` 用的是**新算出来的**下标，不等 `setFind` 落地 —— 命中数组没变，
+         * 滚动位置可以直接按 `next` 算，这样点击与滚动之间不会闪一帧。
+         * @param step - `1` 往下、`-1` 往上。
+         * @returns 无。
+         */
+        const stepFind = (step) => {
+          if (find === null) return
+          const next = stepFindIndex(findOffsets.length, findCurrent, step)
+          if (next < 0) return
+          setFind({ ...find, index: next })
+          revealOffset(findOffsets[next])
+        }
+
+        /** 打开查找框：有选区就把选区预填进去（接着找手上那段，VS Code 同款）。 */
+        const openFind = () => {
+          setFind({ query: selectedText(), caseSensitive: false, index: 0 })
+        }
+
+        /** 关掉查找框并摘掉命中高亮（正文一个字都不动）。 */
+        const closeFind = () => { setFind(null) }
+
+        // 查找词或大小写一变（含刚打开查找框），就把当前命中滚进视野。
+        //
+        // 依赖刻意只有这两项：正文变化时**不**跟着滚 —— 用户打着字被人拽走视线是很糟的体验，
+        // 而正文变了之后命中本身会在上面重算、高亮照样对得上。`stepFind` 自己滚，不走这条。
+        // 放在这几个动作定义之后，是为了让「滚进视野」只有 `revealOffset` 一份实现（约束 16）。
+        React.useLayoutEffect(() => {
+          if (find === null || findOffsets.length === 0) return
+          revealCurrentMatch()
+        }, [findQuery, find === null ? false : find.caseSensitive])
 
         /** 用一段文本换掉选区（菜单里的剪切 / 粘贴都走它），并同步 React 状态。 */
         const replaceSelection = (text) => {
@@ -2337,6 +2671,16 @@ window.__ModuleLoader__.load({
           }, shortenPath(relativizeToCwd(doc.absolutePath ?? path, sessionCwd(ctx, sessionId)))),
           h('span', { className: 'dsh-we-spacer' }),
           h('span', { className: 'dsh-we-hint', 'data-workspace-editor-hint': '' }, t('hint.save')),
+          // 「查找」是**按钮**而不是快捷键：用户明确要求不要 F12 / Ctrl+F 这类绑键。
+          // 图标 + 文案一起出：只有图标的话，不熟悉放大镜含义的人找不到它（约束 16 的「常显入口」同理）。
+          h('button', {
+            type: 'button',
+            className: 'dsh-we-button',
+            'data-workspace-editor-find': '',
+            'data-active': find === null ? 'false' : 'true',
+            title: t('find.openTitle'),
+            onClick: () => { if (find === null) openFind(); else closeFind() },
+          }, glyph('search', 14), t('find.open')),
           // 「切回原生预览」只在编辑器**页签**里出现（DocumentBody 是渲染器模式，正文已经在
           // 官方预览里了，不需要再切回去）。与预览头部的「✎ 编辑」是一对反向操作：用官方文档
           // 预览页签顶掉这张编辑器页签；草稿按 module 级 drafts 兜着，不会因此丢。
@@ -2428,7 +2772,85 @@ window.__ModuleLoader__.load({
             })
           },
           onKeyDown,
-        }))),
+        }),
+        // 查找浮层贴在正文右上角（`dsh-we-code-body` 是 position:relative），不占正文宽度、
+        // 也不改正文的滚动。它压在高亮层之上，但点它不会把光标从正文里抢走除外的那一下。
+        find !== null && h('div', {
+          className: 'dsh-we-find',
+          'data-workspace-editor-find-panel': '',
+          // Esc 关查找框是**面板内部**的行为，不是全局快捷键（用户明确不要快捷键）。
+          onKeyDown: (event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              closeFind()
+            }
+          },
+        },
+        h('input', {
+          className: 'dsh-we-find-input',
+          'data-workspace-editor-find-input': '',
+          value: find.query,
+          placeholder: t('find.placeholder'),
+          spellCheck: false,
+          autoFocus: true,
+          'aria-label': t('find.placeholder'),
+          // 每改一个字都把「当前第几处」重置回第一处：词变了，旧的「第 37 处」就没有意义了。
+          onChange: (event) => {
+            setFind({ query: event.currentTarget.value, caseSensitive: find.caseSensitive, index: 0 })
+          },
+        }),
+        // 计数：没有查找词时留空（不写 `0/0` 这种噪音），有词没命中直接说「没有匹配」并转警告色。
+        h('span', {
+          className: 'dsh-we-find-count',
+          'data-workspace-editor-find-count': findOffsets.length,
+          'data-tone': findQuery !== '' && findOffsets.length === 0 ? 'warn' : undefined,
+        }, findQuery === ''
+          ? ''
+          : findOffsets.length === 0
+            ? t('find.noMatch')
+            : `${String(findCurrent + 1)}/${String(findOffsets.length)}${findOffsets.length >= FIND_MAX_MATCHES ? '+' : ''}`),
+        h('button', {
+          type: 'button',
+          className: 'dsh-we-find-tool',
+          'data-workspace-editor-find-prev': '',
+          title: t('find.prev'),
+          'aria-label': t('find.prev'),
+          disabled: findOffsets.length === 0,
+          onClick: () => { stepFind(-1) },
+        }, '↑'),
+        h('button', {
+          type: 'button',
+          className: 'dsh-we-find-tool',
+          'data-workspace-editor-find-next': '',
+          title: t('find.next'),
+          'aria-label': t('find.next'),
+          disabled: findOffsets.length === 0,
+          onClick: () => { stepFind(1) },
+        }, '↓'),
+        // 大小写开关：`data-active` 亮着 = 区分大小写。用「Aa」两个字母而不是图标 ——
+        // 这个语义用字母本身最难误解，也不必为它再造一个图标。
+        h('button', {
+          type: 'button',
+          className: 'dsh-we-find-tool',
+          'data-workspace-editor-find-case': find.caseSensitive ? 'true' : 'false',
+          'data-active': find.caseSensitive ? 'true' : 'false',
+          title: t('find.case'),
+          'aria-label': t('find.case'),
+          'aria-pressed': find.caseSensitive ? 'true' : 'false',
+          onClick: () => {
+            setFind({ query: find.query, caseSensitive: !find.caseSensitive, index: 0 })
+          },
+        }, 'Aa'),
+        h('button', {
+          type: 'button',
+          className: 'dsh-we-find-tool',
+          'data-workspace-editor-find-close': '',
+          title: t('find.close'),
+          'aria-label': t('find.close'),
+          onClick: () => { closeFind() },
+        }, glyph('close', 14)),
+        ))),
         menu !== null && h('div', {
           className: 'dsh-wef-backdrop',
           'data-workspace-editor-send-backdrop': '',
@@ -3391,6 +3813,66 @@ window.__ModuleLoader__.load({
       /** 排序键：按名字（默认）或按扩展名分组。 */
       const TREE_SORT_KEYS = ['name', 'type']
 
+      /**
+       * 树内筛选的输入上限（字符）。
+       *
+       * 筛选用的是子串扫描（不走正则），所以这里唯一要挡的是「粘一大段进去」把每轮渲染
+       * 都拖成 O(行数 × 长度)；256 已经比任何真实文件名 + 路径长得多。
+       */
+      const TREE_FILTER_MAX = 256
+
+      /**
+       * 归一筛选词：去掉首尾空白、截断到上限、**统一成小写**。
+       *
+       * 大小写不敏感是刻意的：文件树筛选是「快速定位」，用户手上那半截名字记不住大小写；
+       * 而排序那边刻意不 `localeCompare`（顺序是范围选择的坐标），这里也用 `toLowerCase`
+       * 而不是 `localeCompare` 的料，避免同一台机器上两种口径打架。
+       * @param text - 输入框里的原文。
+       * @returns 归一后的筛选词；空串表示「没有筛选」。
+       */
+      function normalizeTreeFilter(text) {
+        const value = typeof text === 'string' ? text.trim() : ''
+        return value === '' ? '' : value.slice(0, TREE_FILTER_MAX).toLowerCase()
+      }
+
+      /**
+       * 一个路径是否命中筛选（按**名字或整条路径**的子串）。
+       *
+       * 为什么名字和路径都查：用户可能记得 `README.md`（名字），也可能记得 `docs/api`
+       * 这一段（路径），只认名字会把后一种直接筛成空。这里查的路径是**相对工作区根**
+       * 的那一段（`rowOf` 的 `label` 口径），绝对路径前缀（`/root/a`）对用户没有信息量。
+       * @param label - 行上显示的标签（折叠行是 `a/b/c`，普通行是名字）。
+       * @param path - 行的绝对路径（链尾）。
+       * @param filter - `normalizeTreeFilter` 的结果。
+       * @returns 是否命中；`filter` 为空时恒 true。
+       */
+      function treeRowMatches(label, path, filter) {
+        if (filter === '') return true
+        const text = typeof label === 'string' && label !== '' ? label : path
+        if (typeof text !== 'string') return false
+        return text.toLowerCase().includes(filter)
+      }
+
+      /**
+       * 一个目录是否**还值得展开**：它自己命中，或者它下面（已加载的层级里）有命中的项。
+       *
+       * 折叠行是筛选最别扭的地方：`label` 是 `a/b/c`，路径前缀全在标签里，所以命中判定
+       * 天然覆盖整条链；真正要判的是**没命中的目录下面有没有命中的子项** —— 没有再往下走
+       * 就整片跳过，否则筛选会把真结果藏在折叠着的子树里。
+       * @param dir - 这个目录的绝对路径。
+       * @param children - 它已加载的条目（已排序）；未加载传 undefined。
+       * @param filter - 归一后的筛选词。
+       * @returns 是否继续往下渲染。
+       */
+      function treeDirHasMatch(dir, children, filter) {
+        if (filter === '') return true
+        if (children === undefined) return false
+        for (const entry of children) {
+          if (treeRowMatches(entry.name, `${dir}/${entry.name}`, filter)) return true
+        }
+        return false
+      }
+
       /** 默认排序：目录优先 + 按名字 —— 与后端给的顺序一致，所以默认状态看不出任何变化。 */
       const DEFAULT_TREE_SORT = { key: 'name', dirsFirst: true }
 
@@ -3667,6 +4149,14 @@ window.__ModuleLoader__.load({
         const [menu, setMenu] = React.useState(null)
         /** 内部剪贴板的渲染镜像：模块级那份是真相，这里只是为了横幅与菜单跟着变。 */
         const [clipboard, setClipboard] = React.useState(filesClipboard)
+        /**
+         * 树内筛选：`null` = 筛选条收着，否则是输入框里的原文。
+         *
+         * 只存输入，**命中不另存**：筛选是纯函数（`normalizeTreeFilter` / `treeRowMatches`）
+         * 对已加载的层级算的，存一份就是一份会跟 `levels` 脱节的缓存。字符串也够用 ——
+         * 归一（trim + 小写 + 截断）每轮渲染算一次比维护第二份状态便宜得多。
+         */
+        const [filter, setFilter] = React.useState(null)
         /** 树正文元素：点过一行之后把焦点收回它，键盘 Ctrl/Cmd+V 才落在这棵树里。 */
         const bodyRef = React.useRef(null)
         const aliveRef = React.useRef(true)
@@ -4664,16 +5154,37 @@ window.__ModuleLoader__.load({
           }, glyph('more', 14)))
         }
 
+        /** 归一后的筛选词（trim + 小写 + 截断）；筛选条收着时是空串。 */
+        const treeFilter = filter === null ? '' : normalizeTreeFilter(filter)
+
         /** 可见行的路径，按渲染顺序：Shift 范围选择拿它当坐标（`rangeSelection`）。 */
         const visiblePaths = []
 
         /**
          * 把一个目录的可见内容压平进 `rows`（递归，只走展开着的目录）。
+         *
+         * 筛选（`treeFilter` 非空）是在这里**就地过滤**的，不是另一个渲染分支 ——
+         * 排序、折叠、拖拽、行菜单全都只有一份实现，筛选只是决定「这一行进不进 `rows`」。
+         * 三条刻意保留的语义：
+         * 1. 命中但没展开的目录照旧只出一行（**不替你展开**）；筛选不认识用户意图，硬展开会把整棵
+         *    深树一次性拉成平铺，比不筛还难找。
+         * 2. 「加载中 / 读盘失败 / 列表被截断 / 这里没有文件」这几条提示**不看筛选照旧显示**：
+         *    它们是「这里到底有没有东西」的事实陈述。筛到空结果时把「读盘失败」也一起藏起来，
+         *    用户看到的就是「没有匹配」—— 而真相是根本没能读。反过来说，没命中项的目录根本进不到
+         *    这里（上面已经 `continue` 掉了），所以这些提示只会出现在真该出现的地方。
+         * 3. 祖先没命中、但子树里（已加载的层级中）有命中项时，继续往下走 —— 否则真结果会被
+         *    折叠着的子树永久藏住。
+         * 4. **祖先命中了，整片子树照旧显示**（`inherited`）。这一条是刻意跟 VS Code 的文件过滤
+         *    反着的：命中一个目录后再点开它，用户要的是「它里面有什么」，而不是「它里面还有哪些
+         *    也含这个词」。留空会让「点开」看起来像坏了。
          * @param dir - 目录的绝对路径。
          * @param depth - 缩进层级。
+         * @param inherited - 本目录是否因祖先命中而整片显示（根层是「没在筛选」）。
          * @returns 无。
          */
-        const walk = (dir, depth) => {
+        const walk = (dir, depth, inherited) => {
+          // 根层没筛选时 `inherited` 也是 true：那正好等于「整棵显示」，两条语义共用一支。
+          const force = inherited === true
           const level = levels[dir]
           if (level === undefined || level.phase === 'loading') {
             rows.push(h('p', { className: 'dsh-wef-note', key: `loading:${dir}` }, t('files.loading')))
@@ -4687,22 +5198,32 @@ window.__ModuleLoader__.load({
           const items = foldLevel(dir, sortEntries(level.entries, sort), (path) => levels[path]?.entries)
           if (items.length === 0 && createHere !== dir) {
             rows.push(h('p', { className: 'dsh-wef-note', key: `empty:${dir}` }, t('files.empty')))
+            return
           }
           for (const item of items) {
             const path = item.path
+            const label = item.chain.length > 1 ? item.chain.map(nameOf).join('/') : item.entry.name
+            // 命中判定按**行上的标签 + 完整路径**：折叠行的标签自带整条链，路径再兜一层，
+            // 于是 `docs/api` 这种「只记得中间一段」的输入也能命中。
+            const matched = force || treeRowMatches(label, path, treeFilter)
+            // 没命中的目录只有在**子树里还有命中项**时才继续往下走（`treeDirHasMatch` 只看
+            // 已加载的层级，不为了筛选去读盘）；否则整片跳过。
+            const descend = !matched && treeFilter !== '' && item.entry.type === 'directory' && expanded.has(path)
+              && treeDirHasMatch(path, levels[path]?.entries === undefined ? undefined : sortEntries(levels[path].entries, sort), treeFilter)
+            if (!matched && !descend) continue
             visiblePaths.push(path)
             if (editor !== null && editor.mode === 'rename' && editor.path === path) {
               rows.push(inputRow(depth, editor))
-              continue
+            } else {
+              rows.push(rowOf(item, depth))
             }
-            rows.push(rowOf(item, depth))
-            if (item.entry.type === 'directory' && expanded.has(path)) walk(path, depth + 1)
+            if (item.entry.type === 'directory' && expanded.has(path)) walk(path, depth + 1, matched)
           }
           if (level.truncated) {
             rows.push(h('p', { className: 'dsh-wef-note', key: `truncated:${dir}` }, t('files.truncated')))
           }
         }
-        walk(root, 0)
+        walk(root, 0, treeFilter === '')
 
         /** 可见行是不是全勾上了：决定表头那颗全选框画 ✓ 还是画一条半选横线。 */
         const allVisibleSelected = visiblePaths.length > 0 && visiblePaths.every((path) => selection.has(path))
@@ -4810,7 +5331,69 @@ window.__ModuleLoader__.load({
               setMenu(null)
               setSortOpen((prev) => (prev === null ? menuAnchorFor(event) : null))
             },
-          }, glyph('sort'))),
+          }, glyph('sort')),
+          // 「搜索」是**按钮**（用户明确要求两个搜索按钮、不要快捷键）：点开 / 收起下面的筛选条。
+          // `data-active` 亮着 = 筛选条开着，再点一次就是收起（连带清空筛选，否则树会停在
+          // 「筛过的样子」而条已经不见了 —— 那是看不见的状态）。
+          h('button', {
+            type: 'button',
+            className: 'dsh-wef-tool',
+            title: t('files.filter'),
+            'data-workspace-editor-files-filter': '',
+            'data-active': filter === null ? 'false' : 'true',
+            'aria-expanded': filter === null ? 'false' : 'true',
+            onClick: (event) => {
+              event.stopPropagation()
+              setFilter((prev) => (prev === null ? '' : null))
+            },
+          }, glyph('search'))),
+        // 筛选条：按名字 / 路径就地过滤**已加载的层级**，不发任何请求（Host 侧没有新路由）。
+        filter !== null && h('div', {
+          className: 'dsh-wef-filter',
+          'data-workspace-editor-files-filter-bar': '',
+          onKeyDown: (event) => {
+            // 条内 Esc 收起筛选（条内的局部行为，不是全局快捷键表）。
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              setFilter(null)
+            }
+          },
+        },
+        h('span', { className: 'dsh-wef-filter-icon' }, glyph('search', 14)),
+        h('input', {
+          className: 'dsh-wef-filter-input',
+          'data-workspace-editor-files-filter-input': '',
+          value: filter,
+          placeholder: t('files.filterPlaceholder'),
+          spellCheck: false,
+          autoFocus: true,
+          'aria-label': t('files.filterTitle'),
+          title: t('files.filterTitle'),
+          onChange: (event) => { setFilter(event.currentTarget.value) },
+        }),
+        // 计数：写「命中了几行」而不是「还剩几个目录」—— 行数是用户肉眼能核对的那个数。
+        h('span', {
+          className: 'dsh-wef-filter-count',
+          'data-workspace-editor-files-filter-count': visiblePaths.length,
+          'data-tone': treeFilter !== '' && visiblePaths.length === 0 ? 'warn' : undefined,
+        }, treeFilter === ''
+          ? ''
+          : visiblePaths.length === 0
+            ? t('files.filterNone')
+            : t('files.filterCount', { count: String(visiblePaths.length) })),
+        h('button', {
+          type: 'button',
+          className: 'dsh-wef-filter-close',
+          title: t('files.filterClear'),
+          'aria-label': t('files.filterClear'),
+          'data-workspace-editor-files-filter-close': '',
+          onClick: (event) => {
+            event.stopPropagation()
+            setFilter(null)
+          },
+        }, glyph('close', 14)),
+        ),
         // 批量列目录按钮（有多选、且勾选里至少有一个目录时才出现）。
         //
         // 这里传 `[...selection]`（路径数组），不是 `selection` 本身：`openBatchList` 内部是
@@ -5180,7 +5763,7 @@ window.__ModuleLoader__.load({
         try {
           const sessionId = ctx.sessions.getActiveId?.() || (ctx.sessions.list.getSnapshot()?.[0]?.id)
           if (!sessionId) {
-            throw new Error(t('search.noSession'))
+            throw new Error(t('files.noSession'))
           }
 
           const response = await fetch(LIST_BATCH_PATH, {
@@ -5279,170 +5862,14 @@ window.__ModuleLoader__.load({
       return { BatchListDialogContent, openBatchList, closeBatchList }
     }
 
-    /** 搜索面板相关常量与纯函数 */
-    /* search:start */
-    const SEARCH_PATH = '/workspace-editor/search'
+    /**
+     * 批量列目录（「勾了多个目录 → 看出它们的扁平内容并复制」）走的那条 Host 路由。
+     *
+     * 这条功能目前**只有入口没有实现**（`createBatchListDialog` 是死代码，见 README 的已知边界），
+     * 常量留着是为了那半边补完时口径已经在这里。注意它**不是**搜索：搜索是纯客户端的
+     * （编辑器内查找 + 文件树筛选），一条请求都不发。
+     */
     const LIST_BATCH_PATH = '/workspace-editor/list-batch'
-
-    /** 搜索结果预览的行数上限（每个文件）。 */
-    const SEARCH_PREVIEW_LINES = 3
-
-    /** 在文件中查找匹配行的索引范围（用于高亮定位）。 */
-    function findLineIndex(content, lineNo) {
-      const lines = content.split('\n')
-      let index = 0
-      for (let i = 1; i < lineNo && i <= lines.length; i++) {
-        index += lines[i - 1].length + 1 // +1 for newline
-      }
-      return index
-    }
-    /* search:end */
-
-    /** 创建搜索面板（独立的面板页签，像 VSCode 的搜索侧边栏）。 */
-    function createSearchPanel(ctx) {
-      const t = ctx.locale.bind(NS)
-      
-      /** 当前状态 */
-      let state = {
-        pattern: '',           // 搜索关键词
-        caseSensitive: false,  // 区分大小写
-        onlyFilenames: false,  // 仅文件名匹配
-        results: [],           // 搜索结果 [{ path, matches }]
-        loading: false,
-        error: null,
-        panelOpen: false,
-      }
-
-      /** 打开搜索面板并聚焦输入框 */
-      function openSearchPanel() {
-        state = { ...state, panelOpen: true, pattern: '', results: [], error: null, loading: false }
-      }
-
-      /** 关闭搜索面板 */
-      function closeSearchPanel() {
-        state = { ...state, panelOpen: false, pattern: '', results: [], error: null, loading: false }
-      }
-
-      /** 执行搜索 */
-      async function executeSearch() {
-        if (!state.pattern.trim()) return
-        
-        state = { ...state, loading: true, error: null }
-        
-        try {
-          const sessionId = ctx.sessions.getActiveId?.() || (ctx.sessions.list.getSnapshot()?.[0]?.id)
-          if (!sessionId) {
-            throw new Error(t('search.noSession'))
-          }
-          
-          const response = await fetch(SEARCH_PATH, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-              sessionId,
-              pattern: state.pattern,
-              caseSensitive: state.caseSensitive,
-              // 注意：这里不支持 pathPrefix，搜索整个工作区
-            }),
-          })
-          
-          const data = await response.json()
-          
-          if (!response.ok || !data.ok) {
-            throw new Error(data.message || t('search.failed'))
-          }
-          
-          state = { 
-            ...state, 
-            results: data.results || [],
-            loading: false,
-          }
-        } catch (err) {
-          state = { ...state, loading: false, error: err.message }
-          ctx.logger.error('search failed:', err)
-        }
-      }
-
-      /** 打开搜索结果对应的编辑器页签 */
-      function openResult(path, lineNo) {
-        const address = FILE_ADDRESS_PREFIX + encodeURIComponent(path)
-        const paneId = `${EDITOR_TAB_ID}-${path}-${lineNo}`
-        
-        ctx.sidebarRight.openTabFromTarget(
-          EDITOR_KIND,
-          ctx.sidebarRight.commandTarget(document.activeElement),
-          { address, paneId, replaceTab: false }
-        )
-        
-        // TODO: 滚动到对应行（需要等待编辑器加载完成）
-      }
-
-      /** 结果行渲染 */
-      function ResultRow(props) {
-        const { result, onClick } = props
-        return h('div', {
-          className: 'dsh-wes-result-row',
-          onClick: () => onClick(result.path),
-        },
-          h('div', { className: 'dsh-wes-file-header' }, result.path),
-          ...result.matches.slice(0, SEARCH_PREVIEW_LINES).map((m, i) => 
-            h('div', {
-              key: i,
-              className: 'dsh-wes-match-line',
-              onClick: (e) => {
-                e.stopPropagation()
-                onClick(result.path, m.lineNo)
-              },
-            },
-              h('span', { className: 'dsh-wes-line-no' }, String(m.lineNo)),
-              h('span', { className: 'dsh-wes-line-text' }, m.preview),
-            )
-          ),
-        )
-      }
-
-      /** 搜索面板主体 */
-      function SearchPanelBody() {
-        if (!state.panelOpen) return null
-        
-        return h('div', { className: 'dsh-wes-panel' },
-          // 顶部工具栏
-          h('div', { className: 'dsh-wes-toolbar' },
-            h('input', {
-              type: 'text',
-              className: 'dsh-wes-search-input',
-              placeholder: t('search.placeholder'),
-              value: state.pattern,
-              onInput: (e) => {
-                state = { ...state, pattern: e.target.value }
-              },
-              onKeyDown: (e) => {
-                if (e.key === 'Enter') executeSearch()
-                else if (e.key === 'Escape') closeSearchPanel()
-              },
-            }),
-            h('button', {
-              className: 'dsh-wes-close',
-              onClick: closeSearchPanel,
-            }, '×'),
-          ),
-          
-          // 结果区
-          h('div', { className: 'dsh-wes-results' },
-            state.loading && h('div', { className: 'dsh-wes-loading' }, t('search.loading')),
-            state.error && h('div', { className: 'dsh-wes-error' }, state.error),
-            !state.loading && !state.error && state.results.length === 0 && state.pattern && 
-              h('div', { className: 'dsh-wes-empty' }, t('search.noResults')),
-            ...state.results.map(result => 
-              h(ResultRow, { key: result.path, result, onClick: openResult })
-            ),
-          ),
-        )
-      }
-
-      return { SearchPanelBody, openSearchPanel, closeSearchPanel }
-    }
-    /* search:end */
 
     /** 浏览器侧需要的服务：槽位、文案、文档渲染器注册表、右侧栏页签，以及工作区文件的读接口。 */
     const inject = [

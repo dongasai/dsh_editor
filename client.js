@@ -188,6 +188,19 @@
 ::highlight(dsh-we-var){color:var(--shiki-token-parameter,var(--dsw-alias-label-primary))}
 ::highlight(dsh-we-pun){color:var(--shiki-token-punctuation,var(--dsw-alias-label-secondary))}
 ::highlight(dsh-we-lnk){color:var(--shiki-token-link,var(--dsw-alias-brand-primary))}
+/* \u67E5\u627E\u547D\u4E2D\u7684\u4E24\u6863\u9AD8\u4EAE\uFF1A\u5168\u90E8\u547D\u4E2D\u662F\u6DE1\u5E95\uFF0C\u5F53\u524D\u547D\u4E2D\u662F\u5B9E\u5E95\uFF08\u4E0E\u7F16\u8F91\u5668\u91CC\u7684\u67E5\u627E\u6846\u914D\u5957\uFF09\u3002
+   \u5E95\u8272\u5E26\u786C\u7F16\u7801\u515C\u5E95 \u2014\u2014 \u76AE\u80A4\u628A brand-primary \u6539\u6210\u548C\u5E38\u6001\u540C\u8272\u65F6\uFF0C\u547D\u4E2D\u5C31\u5B8C\u5168\u770B\u4E0D\u51FA\u6765\u4E86\u3002 */
+::highlight(dsh-we-find){background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 22%,transparent)}
+::highlight(dsh-we-find-cur){background:var(--dsw-alias-brand-primary,#4d6bfe);color:#fff}
+.dsh-we-find{position:absolute;top:6px;right:14px;z-index:2;display:flex;align-items:center;gap:4px;max-width:min(360px,calc(100% - 28px));padding:3px 4px 3px 8px;border-radius:var(--dsw-radius-sm,6px);border:.5px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);box-shadow:0 4px 12px rgba(0,0,0,.16)}
+.dsh-we-find-input{flex:1 1 auto;min-width:64px;height:22px;padding:0 4px;border:none;border-bottom:.5px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;outline:none}
+.dsh-we-find-input:focus{border-bottom-color:var(--dsw-alias-brand-primary,#4d6bfe)}
+.dsh-we-find-count{flex:none;font-size:12px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dsh-we-find-tool{flex:none;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px;border:none;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;cursor:pointer}
+.dsh-we-find-tool:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+.dsh-we-find-tool:disabled{opacity:.4;cursor:not-allowed}
+.dsh-we-find-tool[data-active="true"]{color:var(--dsw-alias-brand-primary,#4d6bfe);background:var(--dsw-alias-bg-layer-2)}
+.dsh-we-find-count[data-tone="warn"]{color:var(--dsw-alias-state-warn-primary)}
 .dsh-we-message{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:16px 20px;text-align:center;color:var(--dsw-alias-label-secondary);line-height:1.6;white-space:normal}
 .dsh-wi-body{flex:1 1 auto;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:12px;background:var(--dsw-alias-bg-layer-2)}
 .dsh-wi-image{max-width:100%;max-height:100%;object-fit:contain}
@@ -200,6 +213,16 @@
 .dsh-wef-tool{width:26px;height:26px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
 .dsh-wef-tool:hover:not(:disabled){color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2))}
 .dsh-wef-tool:disabled{opacity:.4;cursor:not-allowed}
+.dsh-wef-tool[data-active="true"]{color:var(--dsw-alias-brand-primary,#4d6bfe);background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2))}
+/* \u6811\u5185\u7B5B\u9009\u6761\uFF1A\u4E0E\u67E5\u627E\u6846\u540C\u4E00\u4E2A\u5F62\u72B6\uFF08\u56FE\u6807 + \u8F93\u5165 + \u8BA1\u6570 + \u5173\u95ED\uFF09\uFF0C\u6362\u7684\u53EA\u662F\u4F5C\u7528\u5BF9\u8C61\u3002 */
+.dsh-wef-filter{flex:none;display:flex;align-items:center;gap:4px;height:34px;padding:0 6px 0 12px;border-bottom:.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.dsh-wef-filter-icon{flex:none;display:inline-flex;color:var(--dsw-alias-label-tertiary)}
+.dsh-wef-filter-input{flex:1 1 auto;min-width:0;height:22px;padding:0 4px;border:none;border-bottom:.5px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;outline:none}
+.dsh-wef-filter-input:focus{border-bottom-color:var(--dsw-alias-brand-primary,#4d6bfe)}
+.dsh-wef-filter-count{flex:none;font-size:12px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dsh-wef-filter-count[data-tone="warn"]{color:var(--dsw-alias-state-warn-primary)}
+.dsh-wef-filter-close{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.dsh-wef-filter-close:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2))}
 .dsh-wef-banner{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12px;background:var(--dsw-alias-bg-layer-2);border-bottom:.5px solid var(--dsw-alias-border-l1)}
 .dsh-wef-banner[data-tone="error"]{color:var(--dsw-alias-state-error-primary)}
 .dsh-wef-banner[data-tone="warn"]{color:var(--dsw-alias-state-warn-primary)}
@@ -270,6 +293,15 @@
           "action.deleteConfirm": "\u786E\u8BA4\u5220\u9664",
           "action.deleteForce": "\u4ECD\u7136\u5220\u9664",
           "action.cancel": "\u53D6\u6D88",
+          "find.open": "\u67E5\u627E",
+          "find.openTitle": "\u5728\u672C\u6587\u91CC\u67E5\u627E\uFF08\u4E0D\u7528\u5FEB\u6377\u952E\uFF09",
+          "find.placeholder": "\u67E5\u627E",
+          "find.next": "\u4E0B\u4E00\u5904",
+          "find.prev": "\u4E0A\u4E00\u5904",
+          "find.case": "\u533A\u5206\u5927\u5C0F\u5199",
+          "find.close": "\u5173\u95ED\u67E5\u627E",
+          "find.noMatch": "\u6CA1\u6709\u5339\u914D",
+          "find.count": "{index}/{count}",
           "editor.label": "\u6587\u4EF6\u5185\u5BB9\u7F16\u8F91\u6846",
           "status.loading": "\u8BFB\u53D6\u4E2D\u2026",
           "status.clean": "\u5DF2\u4E0E\u78C1\u76D8\u540C\u6B65",
@@ -367,15 +399,17 @@
           "files.terminal.noInput": "\u7EC8\u7AEF\u5F00\u4E86\uFF0C\u4F46\u62FF\u4E0D\u5230\u5B83\u7684\u8F93\u5165\u9762\uFF0C\u6CA1\u80FD\u5207\u5230\u8BE5\u76EE\u5F55\u3002",
           "files.terminal.timeout": "\u7EC8\u7AEF\u5F00\u4E86\uFF0C\u4F46\u7B49\u5B83\u53EF\u5199\u8D85\u65F6\uFF0C\u6CA1\u80FD\u81EA\u52A8\u5207\u5230\u8BE5\u76EE\u5F55\u3002",
           "files.batchList": "\u6279\u91CF\u5217\u76EE\u5F55 (F2)",
+          "files.filter": "\u641C\u7D22\u6587\u4EF6\u4E0E\u76EE\u5F55",
+          "files.filterTitle": "\u6309\u540D\u5B57\u6216\u8DEF\u5F84\u7B5B\u9009\uFF08\u5C31\u5730\u8FC7\u6EE4\u5DF2\u52A0\u8F7D\u7684\u5C42\u7EA7\uFF0C\u4E0D\u8BFB\u76D8\uFF09",
+          "files.filterPlaceholder": "\u7B5B\u9009\u540D\u5B57\u6216\u8DEF\u5F84",
+          "files.filterCount": "{count} \u9879",
+          "files.filterNone": "\u6CA1\u6709\u5339\u914D\u9879",
+          "files.filterClear": "\u6E05\u9664\u7B5B\u9009",
           "files.batchListTitle": "\u5DF2\u9009 {count} \u4E2A\u76EE\u5F55\u7684\u5185\u5BB9",
           "files.copyEntries": "\u590D\u5236\u6761\u76EE\u5217\u8868",
           "files.noEntries": "\u6CA1\u6709\u6761\u76EE",
           "files.close": "\u5173\u95ED",
-          "search.placeholder": "\u641C\u7D22\u6587\u4EF6\u5185\u5BB9\u2026",
-          "search.loading": "\u641C\u7D22\u4E2D\u2026",
-          "search.noResults": "\u6CA1\u6709\u627E\u5230\u5339\u914D\u9879",
-          "search.failed": "\u641C\u7D22\u5931\u8D25",
-          "search.noSession": "\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u7684\u4F1A\u8BDD\uFF0C\u8BF7\u5148\u9009\u62E9\u4E00\u4E2A\u4F1A\u8BDD\u3002",
+          "files.noSession": "\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u7684\u4F1A\u8BDD\uFF0C\u8BF7\u5148\u9009\u62E9\u4E00\u4E2A\u4F1A\u8BDD\u3002",
           "image.title": "\u9884\u89C8 {name}",
           "image.alt": "\u56FE\u7247\u9884\u89C8",
           "image.loading": "\u8BFB\u53D6\u4E2D\u2026",
@@ -423,6 +457,15 @@
           "action.deleteConfirm": "Confirm delete",
           "action.deleteForce": "Delete anyway",
           "action.cancel": "Cancel",
+          "find.open": "Find",
+          "find.openTitle": "Find in this file (no shortcut needed)",
+          "find.placeholder": "Find",
+          "find.next": "Next match",
+          "find.prev": "Previous match",
+          "find.case": "Match case",
+          "find.close": "Close find",
+          "find.noMatch": "No match",
+          "find.count": "{index}/{count}",
           "editor.label": "File content editor",
           "status.loading": "Loading\u2026",
           "status.clean": "In sync with disk",
@@ -548,15 +591,17 @@
           "send.failed.path": "This file path cannot be represented as a reference safely.",
           "send.failed.clipboard": "The browser refused clipboard access; use Ctrl/Cmd+C instead.",
           "files.batchList": "Batch list directories (F2)",
+          "files.filter": "Search files and folders",
+          "files.filterTitle": "Filter by name or path (client-side over loaded levels, no disk read)",
+          "files.filterPlaceholder": "Filter name or path",
+          "files.filterCount": "{count} items",
+          "files.filterNone": "No match",
+          "files.filterClear": "Clear filter",
           "files.batchListTitle": "Contents of {count} selected directories",
           "files.copyEntries": "Copy entries",
           "files.noEntries": "No entries",
           "files.close": "Close",
-          "search.placeholder": "Search file contents\u2026",
-          "search.loading": "Searching\u2026",
-          "search.noResults": "No matches found",
-          "search.failed": "Search failed",
-          "search.noSession": "No available session. Please select a session first."
+          "files.noSession": "No available session. Please select a session first."
         };
         function addressParts(address) {
           const end = address.search(/[?#]/u);
@@ -634,6 +679,38 @@
           const limit = typeof max === "number" && max > 1 ? Math.floor(max) : 48;
           if (value.length <= limit) return value;
           return `\u2026${value.slice(-(limit - 1))}`;
+        }
+        const FIND_MAX_QUERY = 256;
+        const FIND_MAX_MATCHES = 5e3;
+        const NO_FIND_MATCHES = [];
+        function normalizeFindQuery(text, caseSensitive) {
+          const value = typeof text === "string" ? text.slice(0, FIND_MAX_QUERY) : "";
+          return caseSensitive === true ? value : value.toLowerCase();
+        }
+        function findTextMatches(text, query, caseSensitive) {
+          if (typeof text !== "string" || typeof query !== "string" || query === "") return [];
+          const haystack = caseSensitive === true ? text : text.toLowerCase();
+          const out = [];
+          let from = 0;
+          while (from <= haystack.length - query.length && out.length < FIND_MAX_MATCHES) {
+            const at = haystack.indexOf(query, from);
+            if (at === -1) break;
+            out.push(at);
+            from = at + query.length;
+          }
+          return out;
+        }
+        function stepFindIndex(count, current, step) {
+          if (typeof count !== "number" || count <= 0) return -1;
+          if (current === null || current === void 0 || current < 0 || current >= count) {
+            return step === -1 ? count - 1 : 0;
+          }
+          return (current + (step === -1 ? -1 : 1) + count) % count;
+        }
+        function clampFindIndex(count, previous) {
+          if (typeof count !== "number" || count <= 0) return -1;
+          if (typeof previous !== "number" || previous < 0) return 0;
+          return previous >= count ? count - 1 : previous;
         }
         function lineNumberOf(text, offset) {
           let line = 1;
@@ -806,7 +883,10 @@
           open: ["M2.5 12.5V6h6.5l-2.4 2.4", "M6.6 3.5h6v6"],
           more: ["M3.6 8h.01", "M8 8h.01", "M12.4 8h.01"],
           sort: ["M4.4 3.2v9.6", "M2.4 5.2 4.4 3.2 6.4 5.2", "M11.6 12.8V3.2", "M9.6 10.8l2 2 2-2"],
-          send: ["M2.2 8h9.4", "M8.4 4.4 11.8 8l-3.4 3.6"]
+          send: ["M2.2 8h9.4", "M8.4 4.4 11.8 8l-3.4 3.6"],
+          // 放大镜：镜面圆 + 斜手柄。两个开口弧（`a` 命令）拼成一个圈，比四段贝塞尔好读。
+          search: ["M6.9 2.6a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 1 0 0-8.6", "M10.2 10.2 13.5 13.5"],
+          close: ["M4.4 4.4 11.6 11.6", "M11.6 4.4 4.4 11.6"]
         };
         function glyph(name, size) {
           const paths = ICON_PATHS[name] ?? ICON_PATHS.file;
@@ -1639,6 +1719,45 @@
             registry.set(HIGHLIGHT_NAME_BY_TYPE[type], new Highlight(...ranges));
           }
         }
+        const FIND_HIGHLIGHT = "dsh-we-find";
+        const FIND_HIGHLIGHT_CUR = "dsh-we-find-cur";
+        const findSources = /* @__PURE__ */ new Map();
+        function rebuildFindHighlights(registry) {
+          registry.delete(FIND_HIGHLIGHT);
+          registry.delete(FIND_HIGHLIGHT_CUR);
+          const all = [];
+          const current = [];
+          for (const source of findSources.values()) {
+            if (source.node === null || source.matches.length === 0) continue;
+            const length = source.length;
+            if (typeof length !== "number" || length <= 0) continue;
+            source.matches.forEach((offset, index) => {
+              try {
+                const range = document.createRange();
+                range.setStart(source.node, offset);
+                range.setEnd(source.node, offset + length);
+                if (index === source.current) current.push(range);
+                else all.push(range);
+              } catch {
+              }
+            });
+          }
+          if (all.length > 0) registry.set(FIND_HIGHLIGHT, new Highlight(...all));
+          if (current.length > 0) registry.set(FIND_HIGHLIGHT_CUR, new Highlight(...current));
+        }
+        function applyFindHighlights(id, scope, matches, length, current) {
+          const registry = highlightRegistry();
+          if (registry === void 0) return;
+          const first = scope === null ? null : scope.firstChild;
+          const node = first !== null && first.nodeType === 3 ? first : null;
+          findSources.set(id, { node, matches, length, current });
+          rebuildFindHighlights(registry);
+        }
+        function releaseFindHighlights(id) {
+          if (!findSources.delete(id)) return;
+          const registry = highlightRegistry();
+          if (registry !== void 0) rebuildFindHighlights(registry);
+        }
         function InputSink(props) {
           const { sessionId, inputActions, session } = props;
           const id = typeof sessionId === "string" && sessionId !== "" ? sessionId : session?.sessionId;
@@ -1664,6 +1783,7 @@
             const [menu, setMenu] = React.useState(null);
             const [send, setSend] = React.useState({ phase: "idle" });
             const { notice, showNotice, dismissNotice } = useNotice();
+            const [find, setFind] = React.useState(null);
             const draftRef = React.useRef(draft);
             draftRef.current = draft;
             const docRef = React.useRef(doc);
@@ -1677,6 +1797,17 @@
             if (highlightId.current === "") highlightId.current = nextHighlightSourceId();
             const language = React.useMemo(() => languageOfPath(path), [path]);
             const highlightText = React.useMemo(() => normalizeNewlines(draft), [draft]);
+            const findQuery = find === null ? "" : normalizeFindQuery(find.query, find.caseSensitive);
+            const findLength = find === null ? 0 : find.query.length;
+            const findOffsets = React.useMemo(() => {
+              if (find === null || findQuery === "") return NO_FIND_MATCHES;
+              try {
+                return findTextMatches(highlightText, findQuery, find.caseSensitive);
+              } catch {
+                return NO_FIND_MATCHES;
+              }
+            }, [findQuery, find === null ? false : find.caseSensitive, highlightText]);
+            const findCurrent = clampFindIndex(findOffsets.length, find === null ? -1 : find.index);
             const lineNumbersText = React.useMemo(() => {
               if (highlightText === "") return "1";
               const lines = highlightText.split("\n");
@@ -1734,6 +1865,20 @@
             }, [tokens]);
             React.useEffect(() => () => {
               releaseHighlights(highlightId.current);
+            }, []);
+            React.useLayoutEffect(() => {
+              try {
+                if (find === null || findOffsets.length === 0) {
+                  releaseFindHighlights(highlightId.current);
+                  return;
+                }
+                applyFindHighlights(highlightId.current, hlRef.current, findOffsets, findLength, findCurrent);
+              } catch {
+                releaseFindHighlights(highlightId.current);
+              }
+            }, [findOffsets, findCurrent, findLength, find === null]);
+            React.useEffect(() => () => {
+              releaseFindHighlights(highlightId.current);
             }, []);
             React.useEffect(() => {
               const area = areaRef.current;
@@ -1880,6 +2025,42 @@
               if (area === null) return "";
               return area.value.slice(area.selectionStart ?? 0, area.selectionEnd ?? 0);
             };
+            const revealOffset = (offset) => {
+              const area = areaRef.current;
+              if (area === null || typeof offset !== "number") return;
+              const line = lineNumberOf(highlightText, offset);
+              const lineHeight = parseFloat(globalThis.getComputedStyle?.(area).lineHeight ?? "21") || 21;
+              const margin = area.clientHeight > 0 ? Math.floor(area.clientHeight / 3) : 0;
+              const target = (line - 1) * lineHeight;
+              if (target < area.scrollTop + margin) {
+                area.scrollTop = Math.max(0, target - margin);
+              } else if (target > area.scrollTop + area.clientHeight - margin - lineHeight) {
+                area.scrollTop = target - area.clientHeight + margin + lineHeight;
+              }
+              syncHighlight();
+              syncGutter();
+            };
+            const revealCurrentMatch = () => {
+              if (findOffsets.length === 0) return;
+              revealOffset(findOffsets[findCurrent < 0 ? 0 : findCurrent]);
+            };
+            const stepFind = (step) => {
+              if (find === null) return;
+              const next = stepFindIndex(findOffsets.length, findCurrent, step);
+              if (next < 0) return;
+              setFind({ ...find, index: next });
+              revealOffset(findOffsets[next]);
+            };
+            const openFind = () => {
+              setFind({ query: selectedText(), caseSensitive: false, index: 0 });
+            };
+            const closeFind = () => {
+              setFind(null);
+            };
+            React.useLayoutEffect(() => {
+              if (find === null || findOffsets.length === 0) return;
+              revealCurrentMatch();
+            }, [findQuery, find === null ? false : find.caseSensitive]);
             const replaceSelection = (text) => {
               const area = areaRef.current;
               if (area === null) return;
@@ -2139,6 +2320,19 @@
                 }, shortenPath(relativizeToCwd(doc.absolutePath ?? path, sessionCwd(ctx, sessionId)))),
                 h("span", { className: "dsh-we-spacer" }),
                 h("span", { className: "dsh-we-hint", "data-workspace-editor-hint": "" }, t("hint.save")),
+                // 「查找」是**按钮**而不是快捷键：用户明确要求不要 F12 / Ctrl+F 这类绑键。
+                // 图标 + 文案一起出：只有图标的话，不熟悉放大镜含义的人找不到它（约束 16 的「常显入口」同理）。
+                h("button", {
+                  type: "button",
+                  className: "dsh-we-button",
+                  "data-workspace-editor-find": "",
+                  "data-active": find === null ? "false" : "true",
+                  title: t("find.openTitle"),
+                  onClick: () => {
+                    if (find === null) openFind();
+                    else closeFind();
+                  }
+                }, glyph("search", 14), t("find.open")),
                 // 「切回原生预览」只在编辑器**页签**里出现（DocumentBody 是渲染器模式，正文已经在
                 // 官方预览里了，不需要再切回去）。与预览头部的「✎ 编辑」是一对反向操作：用官方文档
                 // 预览页签顶掉这张编辑器页签；草稿按 module 级 drafts 兜着，不会因此丢。
@@ -2240,7 +2434,89 @@
                       });
                     },
                     onKeyDown
-                  })
+                  }),
+                  // 查找浮层贴在正文右上角（`dsh-we-code-body` 是 position:relative），不占正文宽度、
+                  // 也不改正文的滚动。它压在高亮层之上，但点它不会把光标从正文里抢走除外的那一下。
+                  find !== null && h(
+                    "div",
+                    {
+                      className: "dsh-we-find",
+                      "data-workspace-editor-find-panel": "",
+                      // Esc 关查找框是**面板内部**的行为，不是全局快捷键（用户明确不要快捷键）。
+                      onKeyDown: (event) => {
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          closeFind();
+                        }
+                      }
+                    },
+                    h("input", {
+                      className: "dsh-we-find-input",
+                      "data-workspace-editor-find-input": "",
+                      value: find.query,
+                      placeholder: t("find.placeholder"),
+                      spellCheck: false,
+                      autoFocus: true,
+                      "aria-label": t("find.placeholder"),
+                      // 每改一个字都把「当前第几处」重置回第一处：词变了，旧的「第 37 处」就没有意义了。
+                      onChange: (event) => {
+                        setFind({ query: event.currentTarget.value, caseSensitive: find.caseSensitive, index: 0 });
+                      }
+                    }),
+                    // 计数：没有查找词时留空（不写 `0/0` 这种噪音），有词没命中直接说「没有匹配」并转警告色。
+                    h("span", {
+                      className: "dsh-we-find-count",
+                      "data-workspace-editor-find-count": findOffsets.length,
+                      "data-tone": findQuery !== "" && findOffsets.length === 0 ? "warn" : void 0
+                    }, findQuery === "" ? "" : findOffsets.length === 0 ? t("find.noMatch") : `${String(findCurrent + 1)}/${String(findOffsets.length)}${findOffsets.length >= FIND_MAX_MATCHES ? "+" : ""}`),
+                    h("button", {
+                      type: "button",
+                      className: "dsh-we-find-tool",
+                      "data-workspace-editor-find-prev": "",
+                      title: t("find.prev"),
+                      "aria-label": t("find.prev"),
+                      disabled: findOffsets.length === 0,
+                      onClick: () => {
+                        stepFind(-1);
+                      }
+                    }, "\u2191"),
+                    h("button", {
+                      type: "button",
+                      className: "dsh-we-find-tool",
+                      "data-workspace-editor-find-next": "",
+                      title: t("find.next"),
+                      "aria-label": t("find.next"),
+                      disabled: findOffsets.length === 0,
+                      onClick: () => {
+                        stepFind(1);
+                      }
+                    }, "\u2193"),
+                    // 大小写开关：`data-active` 亮着 = 区分大小写。用「Aa」两个字母而不是图标 ——
+                    // 这个语义用字母本身最难误解，也不必为它再造一个图标。
+                    h("button", {
+                      type: "button",
+                      className: "dsh-we-find-tool",
+                      "data-workspace-editor-find-case": find.caseSensitive ? "true" : "false",
+                      "data-active": find.caseSensitive ? "true" : "false",
+                      title: t("find.case"),
+                      "aria-label": t("find.case"),
+                      "aria-pressed": find.caseSensitive ? "true" : "false",
+                      onClick: () => {
+                        setFind({ query: find.query, caseSensitive: !find.caseSensitive, index: 0 });
+                      }
+                    }, "Aa"),
+                    h("button", {
+                      type: "button",
+                      className: "dsh-we-find-tool",
+                      "data-workspace-editor-find-close": "",
+                      title: t("find.close"),
+                      "aria-label": t("find.close"),
+                      onClick: () => {
+                        closeFind();
+                      }
+                    }, glyph("close", 14))
+                  )
                 )
               ),
               menu !== null && h("div", {
@@ -3037,6 +3313,25 @@
             return `${name.slice(0, dot)} \u526F\u672C${name.slice(dot)}`;
           }
           const TREE_SORT_KEYS = ["name", "type"];
+          const TREE_FILTER_MAX = 256;
+          function normalizeTreeFilter(text) {
+            const value = typeof text === "string" ? text.trim() : "";
+            return value === "" ? "" : value.slice(0, TREE_FILTER_MAX).toLowerCase();
+          }
+          function treeRowMatches(label, path, filter) {
+            if (filter === "") return true;
+            const text = typeof label === "string" && label !== "" ? label : path;
+            if (typeof text !== "string") return false;
+            return text.toLowerCase().includes(filter);
+          }
+          function treeDirHasMatch(dir, children, filter) {
+            if (filter === "") return true;
+            if (children === void 0) return false;
+            for (const entry of children) {
+              if (treeRowMatches(entry.name, `${dir}/${entry.name}`, filter)) return true;
+            }
+            return false;
+          }
           const DEFAULT_TREE_SORT = { key: "name", dirsFirst: true };
           const TREE_CHAIN_MAX = 32;
           const TREE_PRELOAD_BUDGET = 64;
@@ -3206,6 +3501,7 @@
             const [dragging, setDragging] = React.useState(null);
             const [menu, setMenu] = React.useState(null);
             const [clipboard, setClipboard] = React.useState(filesClipboard);
+            const [filter, setFilter] = React.useState(null);
             const bodyRef = React.useRef(null);
             const aliveRef = React.useRef(true);
             const levelsRef = React.useRef(levels);
@@ -3970,8 +4266,10 @@
                 }, glyph("more", 14))
               );
             };
+            const treeFilter = filter === null ? "" : normalizeTreeFilter(filter);
             const visiblePaths = [];
-            const walk = (dir, depth) => {
+            const walk = (dir, depth, inherited) => {
+              const force = inherited === true;
               const level = levels[dir];
               if (level === void 0 || level.phase === "loading") {
                 rows.push(h("p", { className: "dsh-wef-note", key: `loading:${dir}` }, t("files.loading")));
@@ -3985,22 +4283,27 @@
               const items = foldLevel(dir, sortEntries(level.entries, sort), (path) => levels[path]?.entries);
               if (items.length === 0 && createHere !== dir) {
                 rows.push(h("p", { className: "dsh-wef-note", key: `empty:${dir}` }, t("files.empty")));
+                return;
               }
               for (const item of items) {
                 const path = item.path;
+                const label = item.chain.length > 1 ? item.chain.map(nameOf).join("/") : item.entry.name;
+                const matched = force || treeRowMatches(label, path, treeFilter);
+                const descend = !matched && treeFilter !== "" && item.entry.type === "directory" && expanded.has(path) && treeDirHasMatch(path, levels[path]?.entries === void 0 ? void 0 : sortEntries(levels[path].entries, sort), treeFilter);
+                if (!matched && !descend) continue;
                 visiblePaths.push(path);
                 if (editor !== null && editor.mode === "rename" && editor.path === path) {
                   rows.push(inputRow(depth, editor));
-                  continue;
+                } else {
+                  rows.push(rowOf(item, depth));
                 }
-                rows.push(rowOf(item, depth));
-                if (item.entry.type === "directory" && expanded.has(path)) walk(path, depth + 1);
+                if (item.entry.type === "directory" && expanded.has(path)) walk(path, depth + 1, matched);
               }
               if (level.truncated) {
                 rows.push(h("p", { className: "dsh-wef-note", key: `truncated:${dir}` }, t("files.truncated")));
               }
             };
-            walk(root, 0);
+            walk(root, 0, treeFilter === "");
             const allVisibleSelected = visiblePaths.length > 0 && visiblePaths.every((path) => selection.has(path));
             const isDirPath = (path) => {
               if (path === root) return true;
@@ -4103,7 +4406,68 @@
                     setMenu(null);
                     setSortOpen((prev) => prev === null ? menuAnchorFor(event) : null);
                   }
-                }, glyph("sort"))
+                }, glyph("sort")),
+                // 「搜索」是**按钮**（用户明确要求两个搜索按钮、不要快捷键）：点开 / 收起下面的筛选条。
+                // `data-active` 亮着 = 筛选条开着，再点一次就是收起（连带清空筛选，否则树会停在
+                // 「筛过的样子」而条已经不见了 —— 那是看不见的状态）。
+                h("button", {
+                  type: "button",
+                  className: "dsh-wef-tool",
+                  title: t("files.filter"),
+                  "data-workspace-editor-files-filter": "",
+                  "data-active": filter === null ? "false" : "true",
+                  "aria-expanded": filter === null ? "false" : "true",
+                  onClick: (event) => {
+                    event.stopPropagation();
+                    setFilter((prev) => prev === null ? "" : null);
+                  }
+                }, glyph("search"))
+              ),
+              // 筛选条：按名字 / 路径就地过滤**已加载的层级**，不发任何请求（Host 侧没有新路由）。
+              filter !== null && h(
+                "div",
+                {
+                  className: "dsh-wef-filter",
+                  "data-workspace-editor-files-filter-bar": "",
+                  onKeyDown: (event) => {
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setFilter(null);
+                    }
+                  }
+                },
+                h("span", { className: "dsh-wef-filter-icon" }, glyph("search", 14)),
+                h("input", {
+                  className: "dsh-wef-filter-input",
+                  "data-workspace-editor-files-filter-input": "",
+                  value: filter,
+                  placeholder: t("files.filterPlaceholder"),
+                  spellCheck: false,
+                  autoFocus: true,
+                  "aria-label": t("files.filterTitle"),
+                  title: t("files.filterTitle"),
+                  onChange: (event) => {
+                    setFilter(event.currentTarget.value);
+                  }
+                }),
+                // 计数：写「命中了几行」而不是「还剩几个目录」—— 行数是用户肉眼能核对的那个数。
+                h("span", {
+                  className: "dsh-wef-filter-count",
+                  "data-workspace-editor-files-filter-count": visiblePaths.length,
+                  "data-tone": treeFilter !== "" && visiblePaths.length === 0 ? "warn" : void 0
+                }, treeFilter === "" ? "" : visiblePaths.length === 0 ? t("files.filterNone") : t("files.filterCount", { count: String(visiblePaths.length) })),
+                h("button", {
+                  type: "button",
+                  className: "dsh-wef-filter-close",
+                  title: t("files.filterClear"),
+                  "aria-label": t("files.filterClear"),
+                  "data-workspace-editor-files-filter-close": "",
+                  onClick: (event) => {
+                    event.stopPropagation();
+                    setFilter(null);
+                  }
+                }, glyph("close", 14))
               ),
               // 批量列目录按钮（有多选、且勾选里至少有一个目录时才出现）。
               //
@@ -4575,7 +4939,7 @@
             try {
               const sessionId = ctx.sessions.getActiveId?.() || ctx.sessions.list.getSnapshot()?.[0]?.id;
               if (!sessionId) {
-                throw new Error(t("search.noSession"));
+                throw new Error(t("files.noSession"));
               }
               const response = await fetch(LIST_BATCH_PATH, {
                 method: "POST",
@@ -4685,147 +5049,7 @@ ${d.entries.map((e) => `  ${e}`).join("\n")}`
           }
           return { BatchListDialogContent, openBatchList, closeBatchList };
         }
-        const SEARCH_PATH = "/workspace-editor/search";
         const LIST_BATCH_PATH = "/workspace-editor/list-batch";
-        const SEARCH_PREVIEW_LINES = 3;
-        function findLineIndex(content, lineNo) {
-          const lines = content.split("\n");
-          let index = 0;
-          for (let i = 1; i < lineNo && i <= lines.length; i++) {
-            index += lines[i - 1].length + 1;
-          }
-          return index;
-        }
-        function createSearchPanel(ctx) {
-          const t = ctx.locale.bind(NS);
-          let state = {
-            pattern: "",
-            // 搜索关键词
-            caseSensitive: false,
-            // 区分大小写
-            onlyFilenames: false,
-            // 仅文件名匹配
-            results: [],
-            // 搜索结果 [{ path, matches }]
-            loading: false,
-            error: null,
-            panelOpen: false
-          };
-          function openSearchPanel() {
-            state = { ...state, panelOpen: true, pattern: "", results: [], error: null, loading: false };
-          }
-          function closeSearchPanel() {
-            state = { ...state, panelOpen: false, pattern: "", results: [], error: null, loading: false };
-          }
-          async function executeSearch() {
-            if (!state.pattern.trim()) return;
-            state = { ...state, loading: true, error: null };
-            try {
-              const sessionId = ctx.sessions.getActiveId?.() || ctx.sessions.list.getSnapshot()?.[0]?.id;
-              if (!sessionId) {
-                throw new Error(t("search.noSession"));
-              }
-              const response = await fetch(SEARCH_PATH, {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({
-                  sessionId,
-                  pattern: state.pattern,
-                  caseSensitive: state.caseSensitive
-                  // 注意：这里不支持 pathPrefix，搜索整个工作区
-                })
-              });
-              const data = await response.json();
-              if (!response.ok || !data.ok) {
-                throw new Error(data.message || t("search.failed"));
-              }
-              state = {
-                ...state,
-                results: data.results || [],
-                loading: false
-              };
-            } catch (err) {
-              state = { ...state, loading: false, error: err.message };
-              ctx.logger.error("search failed:", err);
-            }
-          }
-          function openResult(path, lineNo) {
-            const address = FILE_ADDRESS_PREFIX + encodeURIComponent(path);
-            const paneId = `${EDITOR_TAB_ID}-${path}-${lineNo}`;
-            ctx.sidebarRight.openTabFromTarget(
-              EDITOR_KIND,
-              ctx.sidebarRight.commandTarget(document.activeElement),
-              { address, paneId, replaceTab: false }
-            );
-          }
-          function ResultRow(props) {
-            const { result, onClick } = props;
-            return h(
-              "div",
-              {
-                className: "dsh-wes-result-row",
-                onClick: () => onClick(result.path)
-              },
-              h("div", { className: "dsh-wes-file-header" }, result.path),
-              ...result.matches.slice(0, SEARCH_PREVIEW_LINES).map(
-                (m, i) => h(
-                  "div",
-                  {
-                    key: i,
-                    className: "dsh-wes-match-line",
-                    onClick: (e) => {
-                      e.stopPropagation();
-                      onClick(result.path, m.lineNo);
-                    }
-                  },
-                  h("span", { className: "dsh-wes-line-no" }, String(m.lineNo)),
-                  h("span", { className: "dsh-wes-line-text" }, m.preview)
-                )
-              )
-            );
-          }
-          function SearchPanelBody() {
-            if (!state.panelOpen) return null;
-            return h(
-              "div",
-              { className: "dsh-wes-panel" },
-              // 顶部工具栏
-              h(
-                "div",
-                { className: "dsh-wes-toolbar" },
-                h("input", {
-                  type: "text",
-                  className: "dsh-wes-search-input",
-                  placeholder: t("search.placeholder"),
-                  value: state.pattern,
-                  onInput: (e) => {
-                    state = { ...state, pattern: e.target.value };
-                  },
-                  onKeyDown: (e) => {
-                    if (e.key === "Enter") executeSearch();
-                    else if (e.key === "Escape") closeSearchPanel();
-                  }
-                }),
-                h("button", {
-                  className: "dsh-wes-close",
-                  onClick: closeSearchPanel
-                }, "\xD7")
-              ),
-              // 结果区
-              h(
-                "div",
-                { className: "dsh-wes-results" },
-                state.loading && h("div", { className: "dsh-wes-loading" }, t("search.loading")),
-                state.error && h("div", { className: "dsh-wes-error" }, state.error),
-                !state.loading && !state.error && state.results.length === 0 && state.pattern && h("div", { className: "dsh-wes-empty" }, t("search.noResults")),
-                ...state.results.map(
-                  (result) => h(ResultRow, { key: result.path, result, onClick: openResult })
-                )
-              )
-            );
-          }
-          return { SearchPanelBody, openSearchPanel, closeSearchPanel };
-        }
         const inject = [
           "slots",
           "locale",
