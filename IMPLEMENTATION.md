@@ -69,8 +69,10 @@ Harness 启动（profile 作用域）
 方式装进 profile、**没有构建步骤**，走不通。
 
 于是采用官方 `dsh-host-open-in-app` 对「UI 动作需要 Host 能力」时的同款做法：
-`ctx.webServer.register()` 注册一条精确路由，用 **Connection 的信任围栏**挡住一切非本机认证
-页面发来的请求。路由只发 JSON、只写文件，不返回任何可浏览的文档 —— 它不是「多开了一个网站
+`ctx.webServer.register()` 注册一条精确路由，**路由准入交给 WebServer 的 `auth: 'required'`**
+（Connection 的可信 Host/Origin 检查 + 凭据认证，经 `webserver/authorize` 事件执行；DSH 0.2.2
+起 `ctx.connection.requestRejection` 已移除）挡住一切非本机认证页面发来的请求。路由只发 JSON、
+只写文件，不返回任何可浏览的文档 —— 它不是「多开了一个网站
 入口」，而是「给已有 GUI 会话加一个动作端点」。
 
 **推论：浏览器半边不能用 `ctx.remote` 去调写接口**，只能用 `fetch`。这也是为什么写请求的
@@ -142,8 +144,7 @@ selected = candidates.find((id) => id === state.rendererId) ?? candidates[0]
 ## Host 半边：一次保存的完整路径
 
 ```
-route(ctx, req, res, endpoint)
-  ├─ rejected(ctx, req, res)                 ctx.connection.requestRejection → 403/401，直接结束
+route(ctx, req, res, endpoint)             ※ 路由准入（WebServer auth:'required'）已在调用前完成
   ├─ req.method !== 'POST'                   → 405 + allow: POST
   ├─ mediaTypeOf(req) !== application/json    → 415 unsupported-media-type
   ├─ requestLifetime(req, res)               断连 或 30s 墙钟 → AbortSignal
@@ -607,7 +608,7 @@ React 卸载整棵子树 —— 编辑器白屏（探针抓到的真 bug）。�
    插件仓库内，`@deepseek-ai/*` 这类裸包名从这里解析不到（同 `dsh-project-mcp` 的约束 1）。
    `FsError` 等类型改为按 `error.code` 结构化判别，不 import 官方包，也不导出 `Config`
    （那需要 schemastery）。
-2. **变更必须过三道闸**：Connection 信任围栏 → 会话工作区包含性检查 → 沙箱策略围栏。写路径的
+2. **变更必须过三道闸**：WebServer 路由准入（`auth: 'required'`，含 Host/Origin 检查） → 会话工作区包含性检查 → 沙箱策略围栏。写路径的
    第三道闸由 `ctx.fs.writeText` 执行；**删除 / 建目录 / 改名 / 复制 / 粘贴上传绕过了 `ctx.fs`**，
    必须走 `guardMutation()` 自己按 `policy.mode === 'read-only'` 拒绝，且每一步都过
    `entryNoFollow()`（软链一律拒绝）。三道闸任一被绕过都是安全回归，不要为了「方便保存 /

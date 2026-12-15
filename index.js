@@ -27,9 +27,10 @@
  * 构建期生成的 `InvocationDescriptor`（客户端 `ctx.remote.$mount()` 只接受生成物），
  * 插件以 `link:` 方式装进 profile、没有构建步骤，走不通。
  * 因此这里采用官方 `dsh-host-open-in-app` 对「UI 动作需要 Host 能力」时的同款做法：
- * `ctx.webServer.register()` 注册一条精确路由，用 **Connection 的信任围栏**
- * （`ctx.connection.requestRejection(req)`：可信 Host/Origin 检查 + 浏览器认证）挡住一切
- * 非本机认证页面发来的请求。路由只发 JSON、只写文件，不返回任何可浏览的文档。
+ * `ctx.webServer.register()` 注册一条精确路由。DSH 0.2.2 起路由准入由 WebServer 自己做
+ * （`auth` 默认 `required`：Connection 的可信 Host/Origin 检查 + 凭据认证，见
+ * `webserver/authorize`）；插件不再手动调已移除的 `ctx.connection.requestRejection`。
+ * 路由只发 JSON、只写文件，不返回任何可浏览的文档。
  *
  * ## 四条实现约束（改代码时别踩）
  *
@@ -37,7 +38,8 @@
  *    仓库内，`@deepseek-ai/*` 这类裸包名从这里解析不到（同 `@local/dsh-mcp-json` 的约束 1）；
  *    FsError 等类型改为按 `error.code` 结构化判别，不 import 官方包，也不导出 `Config`
  *    （那需要 schemastery）。
- * 2. **变更必须过三道闸**：Connection 信任围栏 → 会话工作区包含性检查
+ * 2. **变更必须过三道闸**：WebServer 的路由准入（`auth: 'required'`，含 Host/Origin 检查） →
+ *    会话工作区包含性检查
  *    （`ctx.fs.contains(会话根, 目标)`，越界一律 403）→ 沙箱策略围栏
  *    （`ctx.sandboxPolicy.resolve({ session })`，`read-only` 会话照样拒绝）。写路径的第三道闸
  *    由 `ctx.fs.writeText` 自己执行；**其余五条没有这层自动保护**（`node:fs` 绕过了 `ctx.fs`），
@@ -197,8 +199,8 @@ const ENDPOINTS = [
 /** Cordis 插件名（Loader 诊断用）。 */
 export const name = 'workspace-editor'
 
-/** 硬依赖：路由载体、信任围栏、组合文件系统、沙箱策略与会话存储。 */
-export const inject = ['webServer', 'connection', 'fs', 'sandboxPolicy', 'sessions']
+/** 硬依赖：路由载体、组合文件系统、沙箱策略与会话存储。认证由 WebServer 的 `auth` 负责。 */
+export const inject = ['webServer', 'fs', 'sandboxPolicy', 'sessions']
 
 /**
  * Host 插件正文：注册六条变更路由（写 / 删 / 新建目录 / 改名 / 复制 / 粘贴上传）。
@@ -210,6 +212,8 @@ export function apply(ctx) {
     ctx.effect(() => ctx.webServer.register({
       kind: 'exact',
       path: endpoint.path,
+      // `required` 现在是 WebServer 的默认值，这里显式写出来：这些路由会改盘，绝不能匿名放行。
+      auth: 'required',
       handler: (req, res) => route(ctx, req, res, endpoint),
     }), `workspace-editor: POST ${endpoint.path}`)
   }
@@ -233,7 +237,8 @@ class RequestError extends Error {
 }
 
 /**
- * 一条变更路由的完整生命周期：围栏 → 请求校验 → 落盘 → 应答。
+ * 一条变更路由的完整生命周期：请求校验 → 落盘 → 应答。
+ * 信任围栏（Host/Origin + 凭据）由 WebServer 在调用本函数之前按 `auth: 'required'` 做完。
  * @param ctx - Host 上下文。
  * @param req - 传入请求。
  * @param res - 应答对象。
@@ -241,7 +246,6 @@ class RequestError extends Error {
  * @returns 应答写完即返回。
  */
 async function route(ctx, req, res, endpoint) {
-  if (rejected(ctx, req, res)) return
   if (req.method !== 'POST') {
     sendMethodNotAllowed(res, 'POST')
     return
@@ -268,21 +272,6 @@ async function route(ctx, req, res, endpoint) {
     if (res.writableEnded) return
     sendFailure(res, error, ctx, endpoint.failure)
   }
-}
-
-/**
- * Connection 的信任围栏：不是本机可信 Host/Origin、或浏览器没认证就拒。
- * @param ctx - Host 上下文。
- * @param req - 传入请求。
- * @param res - 应答对象。
- * @returns 已经拒绝并结束应答时为 true。
- */
-function rejected(ctx, req, res) {
-  const rejection = ctx.connection.requestRejection(req)
-  if (rejection === undefined) return false
-  res.statusCode = rejection
-  res.end()
-  return true
 }
 
 /**

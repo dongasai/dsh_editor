@@ -63,7 +63,7 @@ fiber，不会重新读盘。判据（可直接 curl，无需认证）：`GET /w
 
 `index.js` 内部顺序：常量（含六条路由的 `ENDPOINTS` 表、`isBase64`）→ `FS_FAILURES` /
 `NODE_FAILURES` 码表 → `name` / `inject` → `apply`（按表注册六条路由）→ `route`（六条共用的
-外壳）→ `rejected`（信任围栏）→ `requestLifetime`（断连 + 墙钟）→ 六个 `parse*Request` →
+外壳）→ `requestLifetime`（断连 + 墙钟）→ 六个 `parse*Request` →
 `writeWorkspaceFile`（lstat → resolve/contains → sandboxPolicy → writeText）→
 `deleteWorkspaceEntry` / `mkdirWorkspaceEntry` / `renameWorkspaceEntry` / `copyWorkspaceEntry` /
 `uploadWorkspaceFile` → `guardMutation`（会话根 →
@@ -110,7 +110,8 @@ Range 与 `CSS.highlights`）→ `InputSink`（`conversation.input.dock` 哨兵�
 
 1. **只 import `node:` 内建模块**，不新增任何依赖。`FsError` 这类官方类型改为按 `error.code`
    判别（查 `FS_FAILURES` 表），不 import 官方包，也不导出 `Config`（那需要 schemastery）。
-2. **变更必须过三道闸**：Connection 信任围栏（`ctx.connection.requestRejection`）→ 会话工作区
+2. **变更必须过三道闸**：WebServer 路由准入（注册时 `auth: 'required'`；DSH 0.2.2 起
+   `ctx.connection.requestRejection` 已移除，不要再调它）→ 会话工作区
    包含性检查（`ctx.fs.contains`）→ 沙箱策略围栏。写路径的第三道闸由 `ctx.fs.writeText` 执行；
    **另外五条没有这层自动保护**（`ctx.fs` 没有删除 / 改名 / 建目录 / 复制 / 写二进制的接口，它们
    走 `node:fs`），必须走 `guardMutation()` 自己按 `policy.mode === 'read-only'` 拒绝。**不要为了

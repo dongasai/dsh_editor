@@ -269,14 +269,14 @@ diff / patch，以及 C 家族（C/C++/Java/C#/Go/Rust/Kotlin/Swift/PHP 等，�
 
 | 文件 | 作用 |
 |---|---|
-| [index.js](index.js) | **Host 半边**：注册六条变更路由（`write` / `delete` / `mkdir` / `rename` / `copy` / `upload`），做信任围栏、路径围栏、沙箱策略与版本闸；写走 `ctx.fs` 的原子写，其余五条走 `node:fs`。只 import `node:` 内置模块。 |
+| [index.js](index.js) | **Host 半边**：注册六条变更路由（`write` / `delete` / `mkdir` / `rename` / `copy` / `upload`），路由准入交给 WebServer（`auth: 'required'`），自己做路径围栏、沙箱策略与版本闸；写走 `ctx.fs` 的原子写，其余五条走 `node:fs`。只 import `node:` 内置模块。 |
 | [client.js](client.js) | **浏览器半边**：两档文档渲染器 + 编辑器页签类型 + 预览头部的「编辑」「删除」按钮 + 「文件编辑」工具面板（自带文件树）。 |
 | [cordis.patch.yml](cordis.patch.yml) | 只插入一行插件；浏览器半边由 `package.json` 的 `dsh.client` 声明，由 dsh-client-modules 扫出来。 |
 | [package.json](package.json) | bundle 清单：`dsh.bundle.patch` + `dsh.client`。 |
 | [locale/{zh,en}.json](locale/zh.json) | 插件卡片上的显示名与说明。 |
 | [icon.svg](icon.svg) | 插件卡片图标。 |
 
-Host 半边 `inject`：`webServer` / `connection` / `fs` / `sandboxPolicy` / `sessions`
+Host 半边 `inject`：`webServer` / `fs` / `sandboxPolicy` / `sessions`
 （`sessionPersistence` 用 `ctx.get()` 可选取，冷会话才需要）。
 
 浏览器半边占用的扩展点：
@@ -408,8 +408,10 @@ content-type: application/json
 
 ## 安全模型（三道闸 + 一道版本闸）
 
-1. **信任围栏**：每个请求先过 `ctx.connection.requestRejection(req)` —— 不可信 Host/Origin
-   直接 403，浏览器没认证就是 401。非本机认证页面发不进来。
+1. **信任围栏（路由准入）**：注册路由时声明 `auth: 'required'`，由 WebServer 在调用插件前
+   完成 —— 不可信 Host/Origin 直接 403，浏览器没认证同样 403（认证不可用时 503），
+   非本机认证页面发不进来。DSH 0.2.2 起 `ctx.connection.requestRejection` 已被移除，插件不再
+   手动做这一步。
 2. **路径围栏**：目标解析后必须落在**该会话的工作区根**之内
    （`ctx.fs.contains(会话根, 目标)`），并且最终节点不能是符号链接（`lstat` 检查），
    想借软链写穿出去会被 403 挡住。
