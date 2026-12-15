@@ -15,6 +15,7 @@
         const RENAME_URL = "/workspace-editor/rename";
         const COPY_URL = "/workspace-editor/copy";
         const UPLOAD_URL = "/workspace-editor/upload";
+        const SEARCH_URL = "/workspace-editor/search";
         const MAX_PASTE_BYTES = 4 * 1024 * 1024;
         const MAX_EDIT_CHARS = 1024 * 1024;
         const FILE_ADDRESS_PREFIX = "dsh-resource://file/";
@@ -223,6 +224,14 @@
 .dsh-wef-filter-count[data-tone="warn"]{color:var(--dsw-alias-state-warn-primary)}
 .dsh-wef-filter-close{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
 .dsh-wef-filter-close:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2))}
+.dsh-wef-search-file{display:flex;align-items:baseline;gap:8px;width:100%;padding:6px 10px 2px;border:none;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.dsh-wef-search-file:hover{background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2))}
+.dsh-wef-search-file-name{flex:none;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsh-wef-search-file-dir{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary);font-size:11px}
+.dsh-wef-search-hit{display:flex;align-items:baseline;gap:8px;width:100%;padding:2px 10px 2px 18px;border:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.dsh-wef-search-hit:hover{background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-primary)}
+.dsh-wef-search-line{flex:none;min-width:28px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums;text-align:right}
+.dsh-wef-search-preview{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--dsw-font-mono,ui-monospace,monospace);font-size:11px}
 .dsh-wef-banner{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12px;background:var(--dsw-alias-bg-layer-2);border-bottom:.5px solid var(--dsw-alias-border-l1)}
 .dsh-wef-banner[data-tone="error"]{color:var(--dsw-alias-state-error-primary)}
 .dsh-wef-banner[data-tone="warn"]{color:var(--dsw-alias-state-warn-primary)}
@@ -405,6 +414,17 @@
           "files.filterCount": "{count} \u9879",
           "files.filterNone": "\u6CA1\u6709\u5339\u914D\u9879",
           "files.filterClear": "\u6E05\u9664\u7B5B\u9009",
+          "files.contentSearch": "\u641C\u7D22\u6587\u4EF6\u5185\u5BB9",
+          "files.contentSearchTitle": "\u5728\u6574\u4E2A\u5DE5\u4F5C\u533A\u91CC\u641C\u7D22\u6587\u4EF6\u5185\u5BB9\uFF08\u5168\u5C40\u641C\u7D22\uFF09",
+          "files.contentSearchPlaceholder": "\u8F93\u5165\u8981\u641C\u7D22\u7684\u5185\u5BB9\uFF0C\u56DE\u8F66\u5F00\u59CB",
+          "files.contentSearchRun": "\u641C\u7D22",
+          "files.contentSearchRunning": "\u641C\u7D22\u4E2D\u2026",
+          "files.contentSearchNone": "\u6CA1\u6709\u5339\u914D\u5185\u5BB9",
+          "files.contentSearchCount": "{files} \u4E2A\u6587\u4EF6\uFF0C{matches} \u5904\u5339\u914D",
+          "files.contentSearchTruncated": "\u7ED3\u679C\u8FC7\u591A\uFF0C\u5DF2\u622A\u65AD",
+          "files.contentSearchClear": "\u6E05\u9664\u5185\u5BB9\u641C\u7D22",
+          "files.contentSearchError": "\u641C\u7D22\u5931\u8D25\uFF1A{message}",
+          "files.contentSearchLine": "\u7B2C {line} \u884C",
           "files.batchListTitle": "\u5DF2\u9009 {count} \u4E2A\u76EE\u5F55\u7684\u5185\u5BB9",
           "files.copyEntries": "\u590D\u5236\u6761\u76EE\u5217\u8868",
           "files.noEntries": "\u6CA1\u6709\u6761\u76EE",
@@ -597,6 +617,17 @@
           "files.filterCount": "{count} items",
           "files.filterNone": "No match",
           "files.filterClear": "Clear filter",
+          "files.contentSearch": "Search file contents",
+          "files.contentSearchTitle": "Search text across the whole workspace (global content search)",
+          "files.contentSearchPlaceholder": "Search file contents, press Enter",
+          "files.contentSearchRun": "Search",
+          "files.contentSearchRunning": "Searching\u2026",
+          "files.contentSearchNone": "No matches",
+          "files.contentSearchCount": "{files} files, {matches} matches",
+          "files.contentSearchTruncated": "Results truncated",
+          "files.contentSearchClear": "Clear content search",
+          "files.contentSearchError": "Search failed: {message}",
+          "files.contentSearchLine": "Line {line}",
           "files.batchListTitle": "Contents of {count} selected directories",
           "files.copyEntries": "Copy entries",
           "files.noEntries": "No entries",
@@ -3502,6 +3533,10 @@
             const [menu, setMenu] = React.useState(null);
             const [clipboard, setClipboard] = React.useState(filesClipboard);
             const [filter, setFilter] = React.useState(null);
+            const [contentQuery, setContentQuery] = React.useState(null);
+            const [contentSearch, setContentSearch] = React.useState(null);
+            const [contentSearching, setContentSearching] = React.useState(false);
+            const contentSearchAbortRef = React.useRef(null);
             const bodyRef = React.useRef(null);
             const aliveRef = React.useRef(true);
             const levelsRef = React.useRef(levels);
@@ -3521,6 +3556,7 @@
             React.useEffect(() => () => {
               aliveRef.current = false;
               controllerRef.current?.abort();
+              contentSearchAbortRef.current?.abort();
               for (const timer of reloadTimers.current.values()) clearTimeout(timer);
               for (const stop of watchers.current.values()) void stop();
               watchers.current.clear();
@@ -3641,6 +3677,56 @@
                 code: typeof payload?.code === "string" ? payload.code : "request-failed",
                 message: typeof payload?.message === "string" ? payload.message : `HTTP ${String(response.status)}`
               };
+            };
+            const runContentSearch = async () => {
+              const query = typeof contentQuery === "string" ? contentQuery.trim() : "";
+              if (query === "") {
+                setContentSearch(null);
+                return;
+              }
+              contentSearchAbortRef.current?.abort();
+              const controller = new AbortController();
+              contentSearchAbortRef.current = controller;
+              setContentSearching(true);
+              setContentSearch(null);
+              let response;
+              try {
+                response = await fetch(SEARCH_URL, {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ sessionId, pattern: query, caseSensitive: false }),
+                  signal: controller.signal
+                });
+              } catch (error2) {
+                if (controller.signal.aborted || !aliveRef.current) return;
+                setContentSearching(false);
+                setContentSearch({ ok: false, query, message: error2 instanceof Error ? error2.message : String(error2) });
+                return;
+              }
+              let payload = null;
+              try {
+                payload = await response.json();
+              } catch {
+                payload = null;
+              }
+              if (controller.signal.aborted || !aliveRef.current) return;
+              setContentSearching(false);
+              if (!response.ok) {
+                setContentSearch({
+                  ok: false,
+                  query,
+                  message: typeof payload?.message === "string" ? payload.message : `HTTP ${String(response.status)}`
+                });
+                return;
+              }
+              const results = Array.isArray(payload?.results) ? payload.results : [];
+              setContentSearch({
+                ok: true,
+                query,
+                results,
+                totalFiles: typeof payload?.totalFiles === "number" ? payload.totalFiles : 0,
+                truncated: payload?.truncated === true
+              });
             };
             const toggle = (path, chain) => {
               ensureDir(path);
@@ -4407,7 +4493,7 @@
                     setSortOpen((prev) => prev === null ? menuAnchorFor(event) : null);
                   }
                 }, glyph("sort")),
-                // 「搜索」是**按钮**（用户明确要求两个搜索按钮、不要快捷键）：点开 / 收起下面的筛选条。
+                // 「搜索」是**按钮**（不要快捷键）：点开 / 收起下面的筛选条。
                 // `data-active` 亮着 = 筛选条开着，再点一次就是收起（连带清空筛选，否则树会停在
                 // 「筛过的样子」而条已经不见了 —— 那是看不见的状态）。
                 h("button", {
@@ -4420,6 +4506,25 @@
                   onClick: (event) => {
                     event.stopPropagation();
                     setFilter((prev) => prev === null ? "" : null);
+                  }
+                }, glyph("search")),
+                // 第二个搜索按钮：全局内容搜索（读文件内容，走 Host 只读路由）。与名字筛选独立。
+                h("button", {
+                  type: "button",
+                  className: "dsh-wef-tool",
+                  title: t("files.contentSearch"),
+                  "data-workspace-editor-files-content-search": "",
+                  "data-active": contentQuery === null ? "false" : "true",
+                  "aria-expanded": contentQuery === null ? "false" : "true",
+                  onClick: (event) => {
+                    event.stopPropagation();
+                    setContentQuery((prev) => {
+                      if (prev === null) return "";
+                      contentSearchAbortRef.current?.abort();
+                      setContentSearching(false);
+                      setContentSearch(null);
+                      return null;
+                    });
                   }
                 }, glyph("search"))
               ),
@@ -4466,6 +4571,76 @@
                   onClick: (event) => {
                     event.stopPropagation();
                     setFilter(null);
+                  }
+                }, glyph("close", 14))
+              ),
+              // 内容搜索条：全局搜文件内容，Enter 或点按钮触发（不绑快捷键，不边输边搜）。
+              contentQuery !== null && h(
+                "div",
+                {
+                  className: "dsh-wef-filter",
+                  "data-workspace-editor-files-content-search-bar": "",
+                  onKeyDown: (event) => {
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      contentSearchAbortRef.current?.abort();
+                      setContentSearching(false);
+                      setContentSearch(null);
+                      setContentQuery(null);
+                    } else if (event.key === "Enter") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      void runContentSearch();
+                    }
+                  }
+                },
+                h("span", { className: "dsh-wef-filter-icon" }, glyph("search", 14)),
+                h("input", {
+                  className: "dsh-wef-filter-input",
+                  "data-workspace-editor-files-content-search-input": "",
+                  value: contentQuery,
+                  placeholder: t("files.contentSearchPlaceholder"),
+                  spellCheck: false,
+                  autoFocus: filter === null,
+                  "aria-label": t("files.contentSearchTitle"),
+                  title: t("files.contentSearchTitle"),
+                  onChange: (event) => {
+                    setContentQuery(event.currentTarget.value);
+                  }
+                }),
+                h("button", {
+                  type: "button",
+                  className: "dsh-wef-filter-close",
+                  title: t("files.contentSearchRun"),
+                  "aria-label": t("files.contentSearchRun"),
+                  "data-workspace-editor-files-content-search-run": "",
+                  disabled: contentSearching || contentQuery.trim() === "",
+                  onClick: (event) => {
+                    event.stopPropagation();
+                    void runContentSearch();
+                  }
+                }, glyph("search", 14)),
+                h("span", {
+                  className: "dsh-wef-filter-count",
+                  "data-workspace-editor-files-content-search-count": "",
+                  "data-tone": contentSearch?.ok === false || contentSearch?.ok === true && contentSearch.results.length === 0 ? "warn" : void 0
+                }, contentSearching ? t("files.contentSearchRunning") : contentSearch === null ? "" : contentSearch.ok === false ? t("files.contentSearchError", { message: contentSearch.message }) : contentSearch.results.length === 0 ? t("files.contentSearchNone") : t("files.contentSearchCount", {
+                  files: String(contentSearch.results.length),
+                  matches: String(contentSearch.results.reduce((n, r) => n + (Array.isArray(r.matches) ? r.matches.length : 0), 0))
+                }) + (contentSearch.truncated ? ` \xB7 ${t("files.contentSearchTruncated")}` : "")),
+                h("button", {
+                  type: "button",
+                  className: "dsh-wef-filter-close",
+                  title: t("files.contentSearchClear"),
+                  "aria-label": t("files.contentSearchClear"),
+                  "data-workspace-editor-files-content-search-close": "",
+                  onClick: (event) => {
+                    event.stopPropagation();
+                    contentSearchAbortRef.current?.abort();
+                    setContentSearching(false);
+                    setContentSearch(null);
+                    setContentQuery(null);
                   }
                 }, glyph("close", 14))
               ),
@@ -4760,7 +4935,42 @@
                   event.preventDefault();
                   void moveEntry(from, `${root}/${nameOf(from)}`);
                 }
-              }, rows),
+              }, contentSearching ? [h("p", { className: "dsh-wef-note", key: "content-searching" }, t("files.contentSearchRunning"))] : contentSearch?.ok === true ? contentSearch.results.length === 0 ? [h("p", { className: "dsh-wef-note", key: "content-search-empty", "data-workspace-editor-content-search-empty": "" }, t("files.contentSearchNone"))] : contentSearch.results.flatMap((r) => {
+                const path = typeof r.path === "string" ? r.path : "";
+                const matches = Array.isArray(r.matches) ? r.matches : [];
+                const name = nameOf(path);
+                return [
+                  h(
+                    "button",
+                    {
+                      key: `file:${path}`,
+                      type: "button",
+                      className: "dsh-wef-search-file",
+                      "data-workspace-editor-content-search-file": path,
+                      title: path,
+                      onClick: () => {
+                        openFile(path);
+                      }
+                    },
+                    h("span", { className: "dsh-wef-search-file-name" }, name),
+                    h("span", { className: "dsh-wef-search-file-dir" }, parentOf(path))
+                  ),
+                  ...matches.map((m, i) => h(
+                    "button",
+                    {
+                      key: `hit:${path}:${String(m.lineNo)}:${String(i)}`,
+                      type: "button",
+                      className: "dsh-wef-search-hit",
+                      "data-workspace-editor-content-search-hit": path,
+                      onClick: () => {
+                        openFile(path);
+                      }
+                    },
+                    h("span", { className: "dsh-wef-search-line" }, String(m.lineNo)),
+                    h("span", { className: "dsh-wef-search-preview" }, typeof m.preview === "string" ? m.preview : typeof m.line === "string" ? m.line : "")
+                  ))
+                ];
+              }) : contentSearch?.ok === false ? [h("p", { className: "dsh-wef-note", key: "content-search-error", "data-workspace-editor-content-search-error": "" }, t("files.contentSearchError", { message: contentSearch.message }))] : rows),
               menu !== null && h("div", {
                 className: "dsh-wef-backdrop",
                 "data-workspace-editor-files-menu-backdrop": "",

@@ -91,11 +91,17 @@ const MAX_CONTENT_CHARS = 4 * 1024 * 1024
 /** 单次粘贴上传的字节上限（解码后）。 */
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
-/** 单次搜索的文件数上限（避免一次搜太多文件撑爆内存）。 */
-const MAX_SEARCH_FILES = 100
+/** 单次内容搜索最多扫描的文件数（上限，避免大仓库把请求拖死）。 */
+const MAX_SEARCH_FILES = 2000
 
-/** 单次搜索每个文件的匹配行数上限。 */
-const MAX_MATCHES_PER_FILE = 10
+/** 单次内容搜索最多返回命中文件数。 */
+const MAX_SEARCH_RESULT_FILES = 100
+
+/** 单次内容搜索每个文件最多返回的匹配行数。 */
+const MAX_MATCHES_PER_FILE = 20
+
+/** 单次内容搜索跳过的大文件阈值（字节）；内容搜索会把文本读进内存。 */
+const MAX_SEARCH_FILE_BYTES = 512 * 1024
 
 /**
  * 批量列目录的文件数上限（显示在 F2 弹窗里的总条目数）。
@@ -766,80 +772,96 @@ async function writeEntry(displayPath, absolutePath, bytes) {
 }
 
 /**
- * 在会话工作区内搜索文件内容（逐文件读取）。
+ * 在会话工作区内搜索文件内容（逐文件读取，子串匹配）。
  *
- * 这是**纯查询操作**，走 `list` + `read` 但不订阅；单次最多搜 `MAX_SEARCH_FILES` 个文件，
- * 每个文件最多返回 `MAX_MATCHES_PER_FILE` 行预览，避免响应过大。
+ * 这是**纯查询操作**（不改观察状态、不写盘），但仍过信任围栏与工作区包含性检查：
+ * 只在会话工作区根（或其下的 pathPrefix）里走，符号链接不跟、不读。单次扫描文件数、
+ * 命中文件数、每文件命中行数、单文件大小都有上限，避免一次搜索把请求拖死或撑爆内存。
  * @param ctx - Host 上下文。
  * @param input - 校验过的搜索意图。
  * @param signal - 取消信号。
- * @returns 搜索结果数组（按文件分组，每组含匹配预览）。
+ * @returns 搜索结果（按文件分组，每组含匹配预览）与扫描统计。
  * @throws {RequestError | Error} 失败时抛出带 code 的错误，交给 `sendFailure` 映射。
  */
 async function searchWorkspaceFiles(ctx, input, signal) {
-  const { session, workspaceRoot } = await resolveSessionRoot(ctx, input.sessionId, signal)
-  
-  const policy = session === undefined ? ctx.sandboxPolicy.resolve() : ctx.sandboxPolicy.resolve({ session })
-  if (policy.mode === 'read-only') {
-    // 搜索是只读的，但为了安全仍然检查策略（防止有人在读不下做坏事）
-    // 这里实际上不需要拒绝，因为搜索不修改任何状态
+  const { workspaceRoot } = await resolveSessionRoot(ctx, input.sessionId, signal)
+
+  const rootTarget = await ctx.fs.resolve(workspaceRoot, { signal })
+  let start = rootTarget
+  if (input.pathPrefix && input.pathPrefix.trim() !== '') {
+    const prefixTarget = await ctx.fs.resolve(input.pathPrefix, { cwd: workspaceRoot, signal })
+    if (!ctx.fs.contains(rootTarget, prefixTarget)) {
+      throw new RequestError(403, 'outside-workspace', `cannot search "${prefixTarget.displayPath}": outside the session workspace`)
+    }
+    const info = await ctx.fs.lstat(input.pathPrefix, { cwd: workspaceRoot }, signal)
+    if (info === undefined) {
+      throw new RequestError(404, 'not-found', `cannot search "${input.pathPrefix}": no such entry`)
+    }
+    if (info.type !== 'directory') {
+      throw new RequestError(409, 'not-directory', `cannot search "${input.pathPrefix}": not a directory`)
+    }
+    start = prefixTarget
   }
 
-  const files = []
-  let count = 0
-  
+  const results = []
+  let scanned = 0
+  let truncated = false
+  const needle = input.caseSensitive ? input.pattern : input.pattern.toLowerCase()
+
   async function walk(dir) {
-    if (count >= MAX_SEARCH_FILES) return
-    const entries = await ctx.fs.list(dir, { cwd: workspaceRoot, signal })
+    if (scanned >= MAX_SEARCH_FILES || truncated) return
+    let entries
+    try {
+      entries = await ctx.fs.listDir(dir, signal)
+    } catch (error) {
+      // 目录读不了就跳过（权限/瞬时消失），不让一个坏目录炸掉整次搜索。
+      if (signal.aborted) throw error
+      return
+    }
     for (const entry of entries) {
-      if (count >= MAX_SEARCH_FILES) break
-      const fullPath = join(dir, entry.name)
-      const info = await ctx.fs.lstat(fullPath, { cwd: workspaceRoot, signal })
-      if (info?.type === 'directory') {
-        walk(fullPath)
-      } else if (info?.type === 'file') {
-        // 跳过二进制文件？这里简单处理：先尝试读文本，失败就跳过
+      if (scanned >= MAX_SEARCH_FILES) { truncated = true; break }
+      if (signal.aborted) throw new Error('aborted')
+      if (entry.type === 'directory') {
+        await walk(entry.target)
+      } else if (entry.type === 'file') {
+        // 大文件跳过：内容搜索按文本整份读进内存，超阈值的不值得为一次搜索撑爆。
+        if (typeof entry.size === 'number' && entry.size > MAX_SEARCH_FILE_BYTES) { scanned += 1; continue }
+        let content
         try {
-          const content = await ctx.fs.readText(fullPath, { cwd: workspaceRoot, signal })
-          count += 1
-          const matches = findMatches(content, input.pattern, input.caseSensitive)
-          if (matches.length > 0) {
-            files.push({ path: fullPath, matches })
-          }
-        } catch (err) {
-          // 跳过无法作为文本读取的文件（二进制、编码错误等）
-          if (!signal.aborted && err.code !== 'not-text') {
-            ctx.logger.warn(`skipping file during search: ${fullPath}`, err)
-          }
+          content = await ctx.fs.readText(entry.target, signal)
+        } catch {
+          // 二进制/编码错误/瞬时读失败：跳过，不污染结果。
+          continue
+        }
+        scanned += 1
+        const matches = findMatches(content, needle, input.caseSensitive)
+        if (matches.length > 0) {
+          results.push({ path: entry.target.displayPath, matches })
+          if (results.length >= MAX_SEARCH_RESULT_FILES) { truncated = true; break }
         }
       }
+      // 符号链接等其它类型：一律跳过（不跟出去）。
     }
   }
 
-  const prefix = input.pathPrefix ? await ctx.fs.resolve(input.pathPrefix, { cwd: workspaceRoot, signal }) : workspaceRoot
-  await walk(prefix.toString())
-
-  return { ok: true, results: files, totalFiles: count }
+  await walk(start)
+  return { ok: true, results, totalFiles: scanned, truncated }
 }
 
 /**
  * 在一个字符串中查找所有匹配行（子串匹配，不支持正则）。
  * @param content - 文件全文。
- * @param pattern - 搜索模式。
+ * @param needle - 已按大小写规则归一好的搜索串。
  * @param caseSensitive - 是否区分大小写。
- * @returns 匹配行列表（最多 MAX_MATCHES_PER_FILE 条）。
+ * @returns 匹配行列表（最多 MAX_MATCHES_PER_FILE 条），保留原始行文本。
  */
-function findMatches(content, pattern, caseSensitive) {
-  if (!caseSensitive) {
-    content = content.toLowerCase()
-    pattern = pattern.toLowerCase()
-  }
+function findMatches(content, needle, caseSensitive) {
   const lines = content.split('\n')
   const matches = []
   for (let i = 0; i < lines.length && matches.length < MAX_MATCHES_PER_FILE; i++) {
     const line = lines[i]
-    const target = caseSensitive ? line : line.toLowerCase()
-    if (target.includes(pattern)) {
+    const hay = caseSensitive ? line : line.toLowerCase()
+    if (hay.includes(needle)) {
       matches.push({ lineNo: i + 1, line, preview: truncateLine(line) })
     }
   }
@@ -848,9 +870,12 @@ function findMatches(content, pattern, caseSensitive) {
 
 /**
  * 截断过长的行（避免单行太长撑爆响应）。
+ * @param line - 原始行。
+ * @returns 截断后的预览文本。
  */
 function truncateLine(line) {
-  return line.length > 200 ? line.slice(0, 200) + '…' : line
+  if (line.length <= 200) return line
+  return `${line.slice(0, 200)}…`
 }
 
 /**
@@ -864,21 +889,26 @@ function truncateLine(line) {
  * @throws {RequestError | Error} 失败时抛出带 code 的错误，交给 `sendFailure` 映射。
  */
 async function listBatchDirectories(ctx, input, signal) {
+  const { workspaceRoot } = await resolveSessionRoot(ctx, input.sessionId, signal)
+  const rootTarget = await ctx.fs.resolve(workspaceRoot, { signal })
   const results = []
   let totalEntries = 0
   
   for (const dir of input.paths) {
     if (totalEntries >= MAX_LIST_BATCH_ENTRIES) break
-    const resolved = await ctx.fs.resolve(dir, { cwd: ctx.sandboxPolicy.workspaceRoot, signal })
+    const resolved = await ctx.fs.resolve(dir, { cwd: workspaceRoot, signal })
+    if (!ctx.fs.contains(rootTarget, resolved)) {
+      throw new RequestError(403, 'outside-workspace', `cannot list "${resolved.displayPath}": outside the session workspace`)
+    }
     
     // 预检：必须是目录
-    const info = await ctx.fs.lstat(dir, { cwd: ctx.sandboxPolicy.workspaceRoot, signal })
+    const info = await ctx.fs.lstat(dir, { cwd: workspaceRoot }, signal)
     if (info?.type !== 'directory') {
       // 不是目录的话跳过
       continue
     }
     
-    const entries = await ctx.fs.list(dir, { cwd: ctx.sandboxPolicy.workspaceRoot, signal })
+    const entries = await ctx.fs.listDir(resolved, signal)
     const dirName = dir.split('/').pop() || dir.split('\\').pop() || dir
     results.push({
       directory: dir,
