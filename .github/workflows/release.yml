@@ -1,0 +1,83 @@
+name: Release
+
+# 推 v<version> 标签触发：校验标签与 package.json 的 version 一致 → 构建并校验产物 →
+# 发布到 npm（OIDC trusted publishing，无需 NPM_TOKEN）→ 创建 GitHub Release。
+# npm 侧一次性配置见 README「自动发版」一节；工作流文件名必须是 release.yml。
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  # 换取 npm 的 OIDC 令牌（trusted publishing / provenance）必需。
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Tag matches package.json version
+        run: |
+          node -e '
+            const pkg = require("./package.json")
+            const expected = "v" + pkg.version
+            if (process.env.GITHUB_REF_NAME !== expected) {
+              console.error(`tag ${process.env.GITHUB_REF_NAME} does not match package.json version (${expected})`)
+              process.exit(1)
+            }
+          '
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build client bundle from source
+        run: npm run build
+
+      - name: client.js is in sync with src/client.js
+        run: git diff --exit-code -- client.js
+
+      - name: Syntax check
+        run: |
+          node --check index.js
+          node --check client.js
+
+      - name: Publish to npm
+        # trusted publishing：setup-node 不配 registry-url、不设 NODE_AUTH_TOKEN，
+        # npm 自己在 GitHub Actions 里用 id-token 换发布令牌；公共仓库会自动带 provenance。
+        # 稳定版发 latest，预发布（版本号带 -）发 next。
+        # 重跑时版本已经在 npm 上就跳过，避免重复发布把后续的 Release 步骤卡死。
+        run: |
+          NAME=$(node -p 'require("./package.json").name')
+          VERSION=$(node -p 'require("./package.json").version')
+          if npm view "${NAME}@${VERSION}" version --registry https://registry.npmjs.org/ >/dev/null 2>&1; then
+            echo "${NAME}@${VERSION} is already published; skipping"
+            exit 0
+          fi
+          if [[ "$VERSION" == *-* ]]; then
+            npm publish --access public --registry https://registry.npmjs.org/ --tag next
+          else
+            npm publish --access public --registry https://registry.npmjs.org/
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "release $GITHUB_REF_NAME already exists; skipping"
+            exit 0
+          fi
+          FLAGS=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            FLAGS+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "$GITHUB_REF_NAME" "${FLAGS[@]}"

@@ -20,11 +20,14 @@
 
 | 目的 | 命令 |
 |---|---|
+| 安装构建依赖 | `npm ci` |
+| 重建浏览器半边 | `npm run build`（`src/client.js` → `client.js`，esbuild） |
 | Host 半边语法自检 | `node --check index.js` |
 | 浏览器半边语法自检 | `node --check client.js` |
 
-无构建、无 lint、无依赖安装、**没有测试目录**：`package.json` 没有 `dependencies`，`index.js`
-只用 `node:` 内建模块；`client.js` 是手写的浏览器 bundle（由 Host 直接读盘发出，不经打包器）。
+无 lint、**没有测试目录**：`package.json` 没有 `dependencies`（只有构建用的 devDependency
+`esbuild`），`index.js` 只用 `node:` 内建模块；`client.js` 是 `src/client.js` 的 esbuild 产物，
+由 Host 直接读盘发出。CI 见 `.github/workflows/ci.yml`（构建一致性 + 语法 + package 清单）。
 
 **没有测试目录是刻意的**（取舍见 [IMPLEMENTATION.md](IMPLEMENTATION.md) 的「为什么没有测试
 目录」）：可测部分几乎全在浏览器侧，没有前端测试环境，为 Host 写「stub 掉 `ctx.fs` 再断言调了
@@ -60,6 +63,7 @@ fiber，不会重新读盘。判据（可直接 curl，无需认证）：`GET /w
 | [README.md](README.md) | **怎么用**：安装、编辑器入口、线上协议、排错、怎么验证、已知边界 |
 | [IMPLEMENTATION.md](IMPLEMENTATION.md) | **为什么**：设计决策、一次保存 / 删除的路径、四条约束 |
 | [AGENTS.md](AGENTS.md) | 本文件：命令、约束清单、改动连带项 |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) / [release.yml](.github/workflows/release.yml) | CI（push/PR：构建一致性 + 语法 + package 清单）；Release（推 `v*` 标签：校验版本 → npm trusted publishing 发布 → GitHub Release） |
 
 `index.js` 内部顺序：常量（含六条路由的 `ENDPOINTS` 表、`isBase64`）→ `FS_FAILURES` /
 `NODE_FAILURES` 码表 → `name` / `inject` → `apply`（按表注册六条路由）→ `route`（六条共用的
@@ -275,7 +279,8 @@ Range 与 `CSS.highlights`）→ `InputSink`（`conversation.input.dock` 哨兵�
   纯函数，失败用 `RequestError`（带 `status` + 线上 `code`）表达。
 - **`client.js`**：无分号、单引号、2 空格缩进；文案字典与 `CSS` 模板里**内层用双引号**
   （`'…'` 包着 `"…"`），这是刻意的，不要「统一」成单引号。
-- 组件用 `React.createElement`（`h`），不用 JSX —— 这个 bundle 没有构建步骤。
+- 组件用 `React.createElement`（`h`），不用 JSX —— 源码由 esbuild 打包（`src/client.js` →
+  `client.js`，见约束 27）。
 - 样式只挂组件本地 `<style>` 且只用主题令牌（`--dsw-alias-*`），不要引外部样式表、不要写死
   颜色；**但选中态这类关键反馈要带硬编码兜底色**（`var(--dsw-alias-brand-primary,#4d6bfe)`）——
   皮肤能把那个变量改成和常态没区别（真踩过：orca-link 皮肤下多选完全没有视觉反馈）。
@@ -364,17 +369,23 @@ handler，否则「该不该冒泡」这一整类问题根本进不了视野；
   「「文件编辑」面板：浏览器侧的设计」那一节与 README 面板一节：页脚走 `pluginInfo`
   （`ctx.get('remote.pluginManager')` 现读 + 读到才缓存），**不要在客户端写死版本号**，也
   **不要**把命名空间写进 `inject`（见约束 20）；改 `package.json` 的 `version` 因此不需要动客户端。
-- **发版（改 `package.json` 的 `version`）→ 四处一起动**：`package.json` 的 `version`、
-  附注标签 `v<version>`（逐字对应，本仓库口径是带 `v`、带 patch：`1.3.1` ↔ `v1.3.1`）、
-  [README.md](README.md#L59) 「钉版本」那条里的示例与「本仓库当前 tag 是 …，对应 `package.json`
-  的 …」那一行、**npm registry 上的那一版**（`npm publish --registry https://registry.npmjs.org/`）。
+- **发版（改 `package.json` 的 `version`）→ 已交给 GitHub Actions 自动发布**：
+  `package.json` 的 `version`、[README.md](README.md#L59) 「钉版本」那条里的示例与「本仓库当前
+  tag 是 …，对应 `package.json` 的 …」那一行、README 顶部的当前版本说明；提交后打附注标签
+  `v<version>`（逐字对应，本仓库口径是带 `v`、带 patch：`1.3.1` ↔ `v1.3.1`），把 `main` 与标签
+  一起 push。标签触发 `.github/workflows/release.yml`：校验标签 == `v`+version → `npm ci` →
+  `npm run build` 并确认 `client.js` 与源码一致 → `node --check` → **npm trusted publishing
+  （OIDC，无 `NPM_TOKEN`）** 发布（稳定版 `latest`、预发布 `next`）→ 创建 GitHub Release。
+  本地**不用再手动 `npm publish`**，但 npm 侧要先配好 trusted publisher（owner/repo/工作流文件名
+  `release.yml`、allow-publish；步骤见 README「自动发版」）。
+  `.github/workflows/ci.yml` 在 push main / PR 时跑同一套构建与语法检查。
   推完用 `git ls-remote origin` 核对 `refs/heads/main` 与 `refs/tags/<tag>^{}` 指向同一个提交，
-  再用 `npm view @dongasai/dsh-editor versions --registry https://registry.npmjs.org/` 核对发出
-  去的正是这个版本号。面板页脚不用动 —— 它从 Host 插件清单现读 `version`。
-  npm 这条路的三个坑：① `package.json` 里**不许有 `private: true`**，否则 npm 直接拒发（1.2.0
-  首发时删掉的）；② 本机默认 registry 是只读镜像 `registry.npmmirror.com`，不加 `--registry` 会
-  撞 403 / 假成功；③ 本包带 scope，首发必须 `--access public` —— `publishConfig` 里已经写好，
-  别删。
+  再用 `npm view @dongasai/dsh-editor versions --registry https://registry.npmjs.org/` 与
+  `gh release view v<version>` 核对产物。面板页脚不用动 —— 它从 Host 插件清单现读 `version`。
+  npm 这条路仍要记住三个坑：① `package.json` 里**不许有 `private: true`**，否则 npm 直接拒发
+  （1.2.0 首发时删掉的）；② 本机默认 registry 是只读镜像 `registry.npmmirror.com`，手动发版不
+  加 `--registry` 会撞 403 / 假成功（CI 里已显式指定 npmjs）；③ 本包带 scope，首发必须
+  `--access public` —— `publishConfig` 里已经写好，别删。
 
   **npm 发布的实际机制（2026-10-25 首发踩过一遍，别再猜）**：
 
@@ -391,9 +402,9 @@ handler，否则「该不该冒泡」这一整类问题根本进不了视野；
     **不弹 2FA**，`approve` / `reject` **必须**弹。
   - **bypass-2FA 的 granular 令牌不能做敏感操作**（npm 2026-07-31 政策）：`unpublish`、改包
     access、改维护者、建删令牌一律 403；**2027-01 起连「直接发布」也会被收走**，只剩「暂存 +
-    人批准」，CI 自动发布要改用 trusted publishing（OIDC）。`npm login` 的会话令牌相反：能暂存、
-    能直发（直发弹码）、能做上面全部敏感操作 —— 两者用 `--userconfig` 分开，别在 `~/.npmrc`
-    里并存两行 `_authToken`。
+    人批准」——CI 自动发布因此用 trusted publishing（OIDC），见上面的发版流程。`npm login` 的
+    会话令牌相反：能暂存、能直发（直发弹码）、能做上面全部敏感操作 —— 两者用 `--userconfig`
+    分开，别在 `~/.npmrc` 里并存两行 `_authToken`。
   - 排错时的码义：scope **不存在** → `PUT` 回 **404**（首发时 `@dongasai` 就撞的这个，建了
     `dongasai` 组织才好）；**无权限** → **403**；**缺动态码** → **401/EPT**；**撞暂存版本** → **409**。
   - 发版提交 / tag 只代表仓库；**npm 页上的 README 与代码都是那次发布时的快照**，文档改动不重发

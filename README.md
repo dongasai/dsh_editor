@@ -17,8 +17,8 @@
   四条实现约束的来龙去脉）。
 
 **已发布到 npm**：[`@dongasai/dsh-editor`](https://www.npmjs.com/package/@dongasai/dsh-editor)，
-当前仓库版本 `1.3.1` —— 对应 git tag `v1.3.1`（同一份内容）；npm `latest` 目前仍是 `1.2.0`，
-1.3.x 在分段发布审批里。最省事的装法就一条：
+当前仓库版本 `1.3.1` —— 对应 git tag `v1.3.1`（同一份内容），npm `latest` 也是 `1.3.1`。
+最省事的装法就一条：
 
 ```bash
 dsh plugin --profile web add @dongasai/dsh-editor
@@ -90,8 +90,8 @@ dsh plugin --profile web add git+https://github.com/dongasai/dsh_editor.git
   git spec，pnpm 会把它当路径，装出一条指向不存在目录的 `link:` 死链（本机 profile 里就留着一条
   这样的残留：依赖名 `git` → `link:github.com:yangshen830-eng/dsh-editor.git`，`node_modules/git`
   是断链）。CLI 识别 git spec 的判定也是这个：`/^git\+|^github:|\.git(?:#|$)/`。
-- pnpm 默认会拦 `prepare` 等依赖构建脚本；本包**没有任何构建步骤**（`client.js` 是手写的浏览器
-  bundle，由 Host 直接读盘发出），不会遇到。
+- pnpm 默认会拦 `prepare` 等依赖构建脚本；本包装包时**没有任何构建步骤**（`client.js` 已是
+  仓库里构建好的浏览器 bundle，由 Host 直接读盘发出），不会遇到。
 - git / tarball 这类 spec 要先 fetch 才知道 peer 范围，所以 DSH 版本兼容判定发生在**安装之后**；
   判定不兼容会回滚 `package.json` 与 `pnpm-lock.yaml` 并打印 `allow-version` 命令。本包没有声明
   任何 DSH peer 依赖，不会触发。
@@ -271,6 +271,7 @@ diff / patch，以及 C 家族（C/C++/Java/C#/Go/Rust/Kotlin/Swift/PHP 等，�
 |---|---|
 | [index.js](index.js) | **Host 半边**：注册六条变更路由（`write` / `delete` / `mkdir` / `rename` / `copy` / `upload`），路由准入交给 WebServer（`auth: 'required'`），自己做路径围栏、沙箱策略与版本闸；写走 `ctx.fs` 的原子写，其余五条走 `node:fs`。只 import `node:` 内置模块。 |
 | [client.js](client.js) | **浏览器半边**：两档文档渲染器 + 编辑器页签类型 + 预览头部的「编辑」「删除」按钮 + 「文件编辑」工具面板（自带文件树）。 |
+| [src/client.js](src/client.js) / [scripts/build-client.mjs](scripts/build-client.mjs) | 浏览器半边源码与 esbuild 构建脚本；改源码后跑 `npm run build` 重新产出 `client.js`。 |
 | [cordis.patch.yml](cordis.patch.yml) | 只插入一行插件；浏览器半边由 `package.json` 的 `dsh.client` 声明，由 dsh-client-modules 扫出来。 |
 | [package.json](package.json) | bundle 清单：`dsh.bundle.patch` + `dsh.client`。 |
 | [locale/{zh,en}.json](locale/zh.json) | 插件卡片上的显示名与说明。 |
@@ -668,6 +669,46 @@ Agent 写文件。
      `data-workspace-editor-highlight` 对 `.js` 是 `on`、对 `.txt` 是 `plain`。
    - 上限：`yes 'const a = 1' | head -c 400000 > big.js` 再打开，状态应是 `over-limit`，
      正文仍是纯文本但能编辑、能保存。
+
+## 自动发版（GitHub Actions）
+
+仓库有两个工作流（`.github/workflows/`）：
+
+- **[CI](.github/workflows/ci.yml)**：push 到 `main`、PR 与手动触发时跑 —— `npm ci` →
+  `npm run build` → 确认 `client.js` 与 `src/client.js` 一致（`git diff --exit-code`）→
+  `node --check` 两个半边 → `npm pack --dry-run` 检查 tarball 内容。
+- **[Release](.github/workflows/release.yml)**：推 `v<version>` 标签时跑。先校验标签与
+  `package.json` 的 `version` 逐字对应（`v1.3.1` ↔ `1.3.1`），再重复上面的构建校验，然后用
+  **npm trusted publishing（OIDC）** 发布（不需要 `NPM_TOKEN`，也不需要 2FA 动态码），
+  最后创建 GitHub Release。稳定版发 `latest`，版本号带 `-` 的预发布发 `next` 并标成 prerelease；
+  同一个版本已经在 npm 上时跳过发布，方便重跑工作流。
+
+**npm 侧要一次性配置 trusted publisher**（不配的话「Publish to npm」这一步会失败）：在
+npmjs.com 打开 `@dongasai/dsh-editor` → Settings → Trusted Publisher → GitHub Actions，填
+Owner `dongasai`、Repository `dsh_editor`、Workflow filename `release.yml`（Environment 留空），
+勾选「Allow publish」。等价的命令行写法（需要交互式 2FA 登录）：
+
+```bash
+npm trust github @dongasai/dsh-editor --file release.yml --repo dongasai/dsh_editor --allow-publish
+```
+
+**发一版的步骤**：
+
+```bash
+# 1. 改 package.json 的 version，并同步 README 里的版本 / 钉版本示例
+# 2. 提交
+git add -A
+git commit -m "文档(发布): 版本升到 X.Y.Z"
+# 3. 打附注标签并推送（标签必须与 package.json 的 version 一致）
+git tag -a vX.Y.Z -m "vX.Y.Z"
+git push origin main
+git push origin vX.Y.Z
+```
+
+推送标签后看 Actions 里 Release 的运行结果，完成后用
+`npm view @dongasai/dsh-editor version --registry https://registry.npmjs.org/` 与
+`gh release view vX.Y.Z` 核对。工作流里的 Node 24 自带 npm 11（trusted publishing 要求
+npm ≥ 11.5.1），不需要额外安装。
 
 ## 已知边界
 
