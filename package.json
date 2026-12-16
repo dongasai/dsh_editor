@@ -58,5 +58,8 @@
     "esbuild": "^0.28.2"
   },
   "license": "MIT",
-  "author": "dongasai"
+  "author": "dongasai",
+  "engines": {
+    "dsh": ">=0.3.0-rc.2 <=0.3.0-rc.2"
+  }
 }
