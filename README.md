@@ -16,6 +16,8 @@
 - **为什么这么实现** → [IMPLEMENTATION.md](IMPLEMENTATION.md)（设计决策、两半怎么拼起来、
   四条实现约束的来龙去脉）。
 
+> 本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
 **已发布到 npm**：[`@dongasai/dsh-editor`](https://www.npmjs.com/package/@dongasai/dsh-editor)，
 当前仓库版本 `1.3.2` —— 对应 git tag `v1.3.2`（同一份内容），npm `latest` 也是 `1.3.2`。
 最省事的装法就一条：
