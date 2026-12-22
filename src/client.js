@@ -41,11 +41,13 @@
  * ## 把文件与行号发到对话输入框
  *
  * 编辑器正文的文本框上**右键**有一份菜单：除剪切 / 复制 / 粘贴 / 全选外，最后一项是
- * **「发送到 DSH 输入框」** —— 它把「当前文件 + 选区所在行」拼成 `@路径` 加一个纯文本的
- * 行号提示（`@A.html #L15` / `@A.html #L15-20`，工作区内的路径按相对路径写）插进**这个
- * 会话的**对话输入框，位置就是输入框里光标上次所在处。**为什么行号要和引用之间空一格**：
- * DSH 的 `@` 引用语法把 `@` 后到空白前整段当路径，`#L15` 粘上去会被当成文件名的一部分，
- * 文件 stat 不到就退化成不可点击的纯文本。行号因此只能是引用之外的普通文字。
+ * **「发送到 DSH 输入框」** —— 它把「当前文件 + 选区所在行」拼成 `@路径 #L15`（选中多行是
+ * `@路径 #L15-20`，工作区内的路径按相对路径写）插进**这个会话的**对话输入框，位置就是输入框
+ * 里光标上次所在处。**生成时行号和引用之间留一个空格**：DSH 官方的 `@` 引用语法把 `@` 后到
+ * 空白前整段当路径，`#L15` 粘上去在插件没加载时会被当成文件名的一部分；留空格后即使本插件的
+ * 规则不在，官方仍能认出 `@路径`。**显示端是本插件自己注册的聊天协议**：`LINE_REFERENCE_RULE`
+ * 识别旧紧凑格式 `@路径#L15` 与空格格式 `@路径 #L15`，交给 `conversation.user.text.node` 的
+ * chip 渲染；点击打开本插件的编辑器页签并定位到行（`line` / `lineEnd`）。
  * **「文件编辑」面板的右键菜单里也有同一项**：
  * 文件行发 `@文件`（不带行号），目录行按官方 grammar 发 `@目录/`；两面共用
  * `fileReferenceToken()` / `directoryReferenceToken()` / `lineReferenceToken()` 与同一个
@@ -217,6 +219,15 @@ window.__ModuleLoader__.load({
     const IMAGE_TAB_ID = '@dongasai/dsh-editor/image'
     const IMAGE_KIND = 'workspace-editor-image'
     const IMAGE_TAB_PATTERN = 'dsh-resource://workspace-editor-image/**'
+
+    /**
+     * 本插件自己注册的聊天文本节点：把 `@路径#L2` / `@路径 #L2` 渲染成可点击的行号引用，
+     * 点击直接打开本插件的编辑器页签并定位到行。ID 带包名，避免和其他插件的规则撞名。
+     */
+    const LINE_REFERENCE_ID = '@dongasai/dsh-editor/line'
+
+    /** 行号引用规则必须排在官方 `fileReferenceRule`（order 30）前面，同起点时由我们接管。 */
+    const LINE_REFERENCE_ORDER = 20
 
     /** 未保存草稿，按 `会话 + 路径` 索引；切标签 / 关页签都会重挂正文，草稿要活过重挂。 */
     const drafts = new Map()
@@ -850,13 +861,23 @@ window.__ModuleLoader__.load({
      * （本插件自己拼的地址，路径按绝对路径处理）。
      * @param tab - 页签记录。
      * @param fallbackSessionId - 槽位交来的会话（params 里没有时用它）。
-     * @returns `{ sessionId, path }`，或 null。
+     * @returns `{ sessionId, path, line, lineEnd, revealRevision }`，或 null。
+     *   `line` / `lineEnd` 是行号引用带来的定位参数；`revealRevision` 每次导航都递增，
+     *   用来让「再次点击同一行引用」也能重新定位。
      */
     function paneTarget(tab, fallbackSessionId) {
       const params = tab?.navigation?.params
+      const revealRevision = typeof tab?.navigation?.revision === 'number' ? tab.navigation.revision : 0
       if (params !== null && typeof params === 'object' && typeof params.path === 'string' && params.path !== '') {
         const id = typeof params.sessionId === 'string' && params.sessionId !== '' ? params.sessionId : fallbackSessionId
-        return id === undefined || id === '' ? null : { sessionId: id, path: params.path }
+        if (id === undefined || id === '') return null
+        const line = typeof params.line === 'number' && Number.isFinite(params.line) && params.line >= 1
+          ? Math.trunc(params.line)
+          : undefined
+        const lineEnd = line !== undefined && typeof params.lineEnd === 'number' && Number.isFinite(params.lineEnd) && params.lineEnd >= line
+          ? Math.trunc(params.lineEnd)
+          : undefined
+        return { sessionId: id, path: params.path, line, lineEnd, revealRevision }
       }
       const address = tab?.navigation?.address ?? tab?.contentId
       if (typeof address !== 'string' || !address.startsWith(FILE_ADDRESS_PREFIX)) return null
@@ -866,7 +887,7 @@ window.__ModuleLoader__.load({
       if (segments === null) return null
       const kept = segments.filter((segment) => segment !== '')
       if (kept.length === 0) return null
-      return { sessionId: fallbackSessionId, path: `/${kept.join('/')}` }
+      return { sessionId: fallbackSessionId, path: `/${kept.join('/')}`, line: undefined, lineEnd: undefined, revealRevision }
     }
 
     /**
@@ -881,6 +902,22 @@ window.__ModuleLoader__.load({
       const root = cwd.replace(/[/\\]+$/u, '')
       if (path.startsWith(`${root}/`) || path.startsWith(`${root}\\`)) return path.slice(root.length + 1)
       return path
+    }
+
+    /**
+     * 把行号引用里的路径解析成绝对路径，用来和文件树打开的页签共用同一个地址。
+     * 相对路径按会话工作区根解析；已经是绝对路径（POSIX / Windows 盘符 / UNC）原样返回。
+     * @param path - 引用里的路径。
+     * @param cwd - 会话工作区根。
+     * @returns 绝对路径；拿不到工作区根又给了相对路径时返回 null。
+     */
+    function resolveReferencePath(path, cwd) {
+      if (typeof path !== 'string' || path === '') return null
+      if (path.startsWith('/') || /^[A-Za-z]:[\\/]/u.test(path) || path.startsWith('\\\\')) return path
+      if (typeof cwd !== 'string' || cwd === '') return null
+      const prefix = cwd.replace(/[\\/]+$/u, '')
+      const relative = path.replace(/^\.\//u, '').replace(/^\.\\/u, '')
+      return `${prefix}/${relative}`
     }
 
     /* path-tools:start */
@@ -1018,6 +1055,25 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 行号 → 该行首字符在文本里的偏移（`lineNumberOf` 的反向）。行号越界返回 null。
+     * @param text - 全文。
+     * @param line - 1 起的行号。
+     * @returns 偏移，或 null。
+     */
+    function offsetOfLine(text, line) {
+      if (!Number.isInteger(line) || line < 1) return null
+      if (line === 1) return 0
+      let current = 1
+      for (let index = 0; index < text.length; index += 1) {
+        if (text.charCodeAt(index) === 10) {
+          current += 1
+          if (current === line) return index + 1
+        }
+      }
+      return null
+    }
+
+    /**
      * 拼一条不带行号的 `@` 引用：文件是 `@A.html`，目录是 `@dir/`。
      *
      * 目录按官方 `formatFileMention` 的写法带尾斜杠；带空白时文件用 `@"a b.html"`、
@@ -1075,6 +1131,74 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 本插件注册到 `uiConversation.userText` 的规则：识别聊天文本里的行号引用。
+     *
+     * 支持四种写法（新旧两种生成格式都认，历史消息不会因为格式变了就失效）：
+     * `@A.html#L2`、`@A.html #L2`、`@"a b.html"#L15-20`、`@"a b.html" #L15-20`。
+     * 规则 order 低于官方 `fileReferenceRule`，同起点时由我们接管；没有行号后缀时返回
+     * undefined，普通 `@文件` 仍归官方规则。**不在这里查文件是否存在** —— 真实存在性
+     * 由渲染节点用 `workspaceFiles.stat` 确认，查不到就退回原文，跟官方 file 引用一致。
+     * @param text - 完整用户消息文本。
+     * @param from - 本轮从这个 UTF-16 偏移开始找。
+     * @returns 行号引用节点，或 undefined。
+     */
+    const LINE_REFERENCE_RULE = {
+      id: LINE_REFERENCE_ID,
+      order: LINE_REFERENCE_ORDER,
+      match(text, from) {
+        const tokens = /(?<!\S)(@"[^"\n]+"|@[^\s]+)/gu
+        tokens.lastIndex = from
+        for (let match = tokens.exec(text); match !== null; match = tokens.exec(text)) {
+          const token = match[0]
+          const start = match.index
+          const quoted = token.startsWith('@"')
+          // 与官方规则一致：未加引号的 token 末尾句读不算路径。
+          const raw = quoted ? token : token.replace(/[.,;:!?，。；：！？]+$/u, '')
+          if (raw.length <= 1) continue
+          let path = quoted ? raw.slice(2, -1) : raw.slice(1)
+          if (path === '' || path.endsWith('/')) continue
+          let lineStart = null
+          let lineEnd = null
+          let end = start + raw.length
+          if (!quoted) {
+            // 旧格式：`@path#L2`，行号粘在 token 里。
+            const compact = /^(.*)#L(\d+)(?:-(\d+))?$/u.exec(path)
+            if (compact !== null) {
+              path = compact[1]
+              lineStart = Number(compact[2])
+              lineEnd = compact[3] === undefined ? lineStart : Number(compact[3])
+            }
+          }
+          if (lineStart === null) {
+            // 新格式：`@path #L2`（空格分隔，官方引用 token 到空白为止）。
+            const tail = text.slice(end)
+            const spaced = /^[ \t]*#L(\d+)(?:-(\d+))?(?=$|[\s.,;:!?，。；：！？])/u.exec(tail)
+            if (spaced !== null) {
+              lineStart = Number(spaced[1])
+              lineEnd = spaced[2] === undefined ? lineStart : Number(spaced[2])
+              end += spaced[0].length
+            }
+          }
+          if (lineStart === null || lineStart < 1 || lineEnd < lineStart) continue
+          if (path === '' || path.endsWith('/')) continue
+          if (/[\u0000-\u001f\u007f-\u009f"]/u.test(path)) continue
+          return {
+            id: LINE_REFERENCE_ID,
+            start,
+            end,
+            data: {
+              path,
+              label: path.split(/[\\/]/u).filter(Boolean).at(-1) ?? path,
+              lineStart,
+              lineEnd,
+            },
+          }
+        }
+        return undefined
+      },
+    }
+
+    /**
      * 菜单落点：右键取鼠标位置，按钮点击取按钮左下角；都按视口坐标（菜单是
      * `position:fixed`）并对视口下边缘做一次收敛，免得菜单被切掉。两个菜单
      * （文件树行的、编辑器正文的）共用这一份实现。
@@ -1094,16 +1218,31 @@ window.__ModuleLoader__.load({
     /**
      * 读一个会话的工作区根。
      *
-     * 走 `ctx.sessions` 服务快照、在**事件里现读**，而不是渲染期从槽位取 `useSessions`
-     * prop —— 侧栏某些渲染点不传这个标准 prop，正文里调用它会让整块正文白屏（真踩过）。
+     * 走 `sessions` 服务快照（`ctx.sessions` 读不到时再用 `ctx.get('sessions')`）、在**事件里现读**，
+     * 而不是渲染期从槽位取 `useSessions` prop —— 侧栏某些渲染点不传这个标准 prop，正文里调用它
+     * 会让整块正文白屏（真踩过）。
      * 服务不在、会话行还没到、cwd 是空串，都只是「拿不到」：引用退回绝对路径。
      * @param ctx - 客户端根上下文。
      * @param sessionId - 会话 id。
      * @returns 工作区根，或 undefined。
      */
     function sessionCwd(ctx, sessionId) {
+      let sessions
       try {
-        const cwd = ctx.sessions?.list?.getSnapshot?.()?.byId?.[sessionId]?.cwd
+        sessions = ctx.sessions
+      } catch {
+        // 本插件没把 `sessions` 写进 inject：直接读属性可能抛，下面再用 `ctx.get` 取。
+        sessions = undefined
+      }
+      if (sessions === undefined) {
+        try {
+          sessions = typeof ctx.get === 'function' ? ctx.get('sessions') : undefined
+        } catch {
+          sessions = undefined
+        }
+      }
+      try {
+        const cwd = sessions?.list?.getSnapshot?.()?.byId?.[sessionId]?.cwd
         return typeof cwd === 'string' && cwd !== '' ? cwd : undefined
       } catch {
         return undefined
@@ -2008,6 +2147,110 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 行号引用的聊天 chip：`@路径#L2` / `@路径 #L2` 由 `LINE_REFERENCE_RULE` 识别后，
+     * 通过 `conversation.user.text.node` 槽位渲染到这里。
+     *
+     * 三个行为刻意与官方 file 引用对齐：
+     * 1. 先用 `workspaceFiles.stat` 确认文件真实存在，查不到就退回原文（不造一个点不开的 chip）；
+     * 2. 点击打开的是**本插件自己的编辑器页签**（`EDITOR_KIND`），并把 `line` / `lineEnd`
+     *    写进 navigation params —— 和文件树打开同一路径时共用同一个 tab（绝对路径地址）；
+     * 3. 非交互视图（摘要、只读回显）只渲染不可点的同类 chip。
+     * @param ctx - 客户端根上下文。
+     * @returns `conversation.user.text.node` 的节点组件。
+     */
+    function createLineReferenceNode(ctx) {
+      return function LineReferenceNode(props) {
+        const { node, raw, interactive, sessionId } = props
+        const data = node?.data ?? {}
+        const path = typeof data.path === 'string' ? data.path : ''
+        const label = typeof data.label === 'string' && data.label !== '' ? data.label : path
+        const lineStart = typeof data.lineStart === 'number' && Number.isFinite(data.lineStart) ? Math.trunc(data.lineStart) : null
+        const lineEnd = typeof data.lineEnd === 'number' && Number.isFinite(data.lineEnd) ? Math.trunc(data.lineEnd) : lineStart
+        const [present, setPresent] = React.useState(null)
+
+        React.useEffect(() => {
+          if (path === '' || typeof sessionId !== 'string' || sessionId === '') {
+            setPresent(false)
+            return undefined
+          }
+          const stat = ctx.remote?.workspaceFiles?.stat
+          if (typeof stat !== 'function') {
+            setPresent(false)
+            return undefined
+          }
+          const controller = new AbortController()
+          setPresent(null)
+          void stat(sessionId, path, controller.signal).then((result) => {
+            if (!controller.signal.aborted) setPresent(result.ok === true)
+          }).catch(() => {
+            if (!controller.signal.aborted) setPresent(false)
+          })
+          return () => { controller.abort() }
+        }, [path, sessionId])
+
+        if (path === '' || lineStart === null || present !== true) {
+          return h('span', null, typeof raw === 'string' ? raw : '')
+        }
+
+        const lineText = lineEnd !== null && lineEnd > lineStart ? `#L${String(lineStart)}-${String(lineEnd)}` : `#L${String(lineStart)}`
+        const style = {
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '3px',
+          maxWidth: '100%',
+          padding: '0 5px',
+          margin: '0 1px',
+          border: '.5px solid var(--dsw-alias-border-l2)',
+          borderRadius: '6px',
+          background: 'var(--dsw-alias-bg-layer-1)',
+          color: 'var(--dsw-alias-label-primary)',
+          font: 'inherit',
+          lineHeight: '18px',
+          verticalAlign: 'baseline',
+          textDecoration: 'none',
+          cursor: interactive === true ? 'pointer' : 'default',
+        }
+        const open = (event) => {
+          if (interactive !== true) return
+          event.preventDefault()
+          event.stopPropagation()
+          if (typeof sessionId !== 'string' || sessionId === '') return
+          const absolute = resolveReferencePath(path, sessionCwd(ctx, sessionId))
+          const address = absolute === null ? sessionFileAddress(sessionId, path) : absoluteFileAddress(absolute)
+          try {
+            ctx.sidebarRight.openResource(address, {
+              kind: EDITOR_KIND,
+              params: {
+                sessionId,
+                path: absolute ?? path,
+                line: lineStart,
+                ...(lineEnd !== null && lineEnd > lineStart ? { lineEnd } : {}),
+              },
+            })
+          } catch (error) {
+            ctx.logger?.warn?.('workspace-editor: open line reference failed', error)
+          }
+        }
+        const children = [
+          h('span', { key: 'icon', style: { display: 'inline-flex', flex: 'none' } }, glyph('file', 14)),
+          h('span', { key: 'name', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
+          h('span', { key: 'line', style: { flex: 'none', opacity: 0.65, fontVariantNumeric: 'tabular-nums' } }, lineText),
+        ]
+        const common = {
+          className: 'dsh-we-line-ref',
+          title: typeof raw === 'string' ? raw : path,
+          style,
+          'data-workspace-editor-line-ref': path,
+          'data-workspace-editor-line-ref-line': String(lineStart),
+        }
+        if (interactive === true) {
+          return h('button', { ...common, type: 'button', onClick: open }, ...children)
+        }
+        return h('span', common, ...children)
+      }
+    }
+
+    /**
      * 「输入框哨兵」：渲染 `null`，唯一作用是把本会话的 `inputActions`（对话输入框的公开
      * 写入面）登记进模块级 `inputTargets`，供编辑器正文的「发送到 DSH」取用；卸载即删。
      *
@@ -2043,11 +2286,13 @@ window.__ModuleLoader__.load({
     function createEditor(ctx) {
       /**
        * 共用的可编辑正文：读盘、草稿、版本闸、冲突处理都在这里。
-       * @param props - `{ t, sessionId, path, wrap, onToggleWrap, onBackToPreview, scrollportRef, reloadKey, variant, onLoaded, onFailed, inputActions }`。
+       * @param props - `{ t, sessionId, path, wrap, onToggleWrap, onBackToPreview, scrollportRef, reloadKey, variant, onLoaded, onFailed, inputActions, revealLine, revealEndLine, revealRevision }`。
+       *   `revealLine` / `revealEndLine` 缺省时不做行定位；`revealRevision` 每次导航递增，
+       *   保证再次点击同一行引用也会重新滚过去。
        * @returns 编辑区、状态条与横幅。
        */
       function EditorSurface(props) {
-        const { t, sessionId, path, wrap, onToggleWrap, onBackToPreview, scrollportRef, reloadKey, variant, onLoaded, onFailed, inputActions } = props
+        const { t, sessionId, path, wrap, onToggleWrap, onBackToPreview, scrollportRef, reloadKey, variant, onLoaded, onFailed, inputActions, revealLine, revealEndLine, revealRevision } = props
         const storageKey = `${sessionId}\u0000${path}`
         const [doc, setDoc] = React.useState({ phase: 'loading' })
         const [draft, setDraft] = React.useState('')
@@ -2306,6 +2551,52 @@ window.__ModuleLoader__.load({
           if (dirtyRef.current) drafts.set(storageKey, { text: draftRef.current, version: docRef.current.version })
           else drafts.delete(storageKey)
         }, [storageKey])
+
+        // 行号引用：页签带着 `line` 打开（或再次导航到同一行）时，把选区放到那一行并滚过去。
+        // 不随打字重跑（只依赖页签导航参数）；用高亮层的镜像文本算 y，换行展开也准。
+        // 放在 layout effect 里：读盘完成那一帧就定位，用户看不到「先滚到顶又跳下去」的闪动。
+        React.useLayoutEffect(() => {
+          if (typeof revealLine !== 'number' || !Number.isInteger(revealLine) || revealLine < 1) return
+          if (doc.phase !== 'ready') return
+          const area = areaRef.current
+          if (area === null) return
+          const text = draftRef.current
+          const start = offsetOfLine(text, revealLine)
+          if (start === null) return
+          let end = start
+          if (typeof revealEndLine === 'number' && revealEndLine > revealLine) {
+            const next = offsetOfLine(text, revealEndLine + 1)
+            end = next === null ? text.length : Math.max(start, next - 1)
+          }
+          area.focus()
+          area.setSelectionRange(start, end)
+          const layer = hlRef.current
+          const textNode = layer?.firstChild ?? null
+          if (layer !== null && textNode !== null && textNode.nodeType === 3) {
+            const normalized = normalizeNewlines(text)
+            const normalizedStart = offsetOfLine(normalized, revealLine)
+            if (normalizedStart !== null) {
+              const previous = layer.scrollTop
+              layer.scrollTop = 0
+              try {
+                const range = document.createRange()
+                range.setStart(textNode, Math.min(normalizedStart, textNode.data.length))
+                range.collapse(true)
+                const rect = range.getBoundingClientRect()
+                const layerRect = layer.getBoundingClientRect()
+                const style = window.getComputedStyle(layer)
+                const lineHeight = Number.parseFloat(style.lineHeight)
+                const fallback = (Number.parseFloat(style.fontSize) || 14) * 1.6
+                const step = Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : fallback
+                area.scrollTop = Math.max(0, Math.min(area.scrollHeight, rect.top - layerRect.top - step * 2))
+              } finally {
+                layer.scrollTop = previous
+              }
+            }
+          }
+          syncHighlight()
+          syncGutter()
+        }, [doc.phase, revealLine, revealEndLine, revealRevision, syncHighlight, syncGutter])
 
         // 「已保存」「已插入」提示只亮一会儿。
         React.useEffect(() => {
@@ -3021,6 +3312,7 @@ window.__ModuleLoader__.load({
           ctx.sidebarRight.openResource(sessionFileAddress(target.sessionId, target.path), {
             kind: NATIVE_PREVIEW_KIND,
             ...(typeof tabId === 'string' && tabId !== '' ? { replaceTab: tabId } : {}),
+            ...(target.line === undefined ? {} : { params: { line: target.line } }),
           })
         }
         if (target === null) {
@@ -3040,6 +3332,9 @@ window.__ModuleLoader__.load({
           reloadKey: 'tab',
           variant: 'dsh-we-pane',
           inputActions,
+          revealLine: target.line,
+          revealEndLine: target.lineEnd,
+          revealRevision: target.revealRevision,
         })
       }
 
@@ -6229,6 +6524,18 @@ window.__ModuleLoader__.load({
         { id: OPTIONAL_RENDERER_ID, extensions: OPTIONAL_EXTENSIONS, priority: 'builtin' },
       ]
       ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'workspace-editor: dictionaries')
+
+      // 行号引用：给聊天文本注册本插件自己的规则（`@路径#L2` / `@路径 #L2`），并注册
+      // 对应的 `conversation.user.text.node` chip 正文。`uiConversation` 不在也不影响编辑器，
+      // 只是聊天里的行号引用会退回普通文本。
+      ctx.inject(['uiConversation'], (scoped) => {
+        scoped.effect(() => scoped.uiConversation.userText.register(LINE_REFERENCE_RULE), 'workspace-editor: line reference rule')
+      })
+      ctx.effect(() => ctx.slots.inject('conversation.user.text.node', () => ctx.slots.register({
+        name: 'conversation.user.text.node',
+        key: LINE_REFERENCE_ID,
+        priority: 100,
+      }, createLineReferenceNode(ctx))), 'workspace-editor: line reference chip')
 
       for (const band of bands) {
         ctx.effect(() => ctx.documentPreviews.register({

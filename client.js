@@ -139,6 +139,8 @@
         const IMAGE_TAB_ID = "@dongasai/dsh-editor/image";
         const IMAGE_KIND = "workspace-editor-image";
         const IMAGE_TAB_PATTERN = "dsh-resource://workspace-editor-image/**";
+        const LINE_REFERENCE_ID = "@dongasai/dsh-editor/line";
+        const LINE_REFERENCE_ORDER = 20;
         const drafts = /* @__PURE__ */ new Map();
         const inputTargets = /* @__PURE__ */ new Map();
         let filesClipboard = null;
@@ -685,9 +687,13 @@
         }
         function paneTarget(tab, fallbackSessionId) {
           const params = tab?.navigation?.params;
+          const revealRevision = typeof tab?.navigation?.revision === "number" ? tab.navigation.revision : 0;
           if (params !== null && typeof params === "object" && typeof params.path === "string" && params.path !== "") {
             const id = typeof params.sessionId === "string" && params.sessionId !== "" ? params.sessionId : fallbackSessionId;
-            return id === void 0 || id === "" ? null : { sessionId: id, path: params.path };
+            if (id === void 0 || id === "") return null;
+            const line = typeof params.line === "number" && Number.isFinite(params.line) && params.line >= 1 ? Math.trunc(params.line) : void 0;
+            const lineEnd = line !== void 0 && typeof params.lineEnd === "number" && Number.isFinite(params.lineEnd) && params.lineEnd >= line ? Math.trunc(params.lineEnd) : void 0;
+            return { sessionId: id, path: params.path, line, lineEnd, revealRevision };
           }
           const address = tab?.navigation?.address ?? tab?.contentId;
           if (typeof address !== "string" || !address.startsWith(FILE_ADDRESS_PREFIX)) return null;
@@ -697,13 +703,21 @@
           if (segments === null) return null;
           const kept = segments.filter((segment) => segment !== "");
           if (kept.length === 0) return null;
-          return { sessionId: fallbackSessionId, path: `/${kept.join("/")}` };
+          return { sessionId: fallbackSessionId, path: `/${kept.join("/")}`, line: void 0, lineEnd: void 0, revealRevision };
         }
         function relativizeToCwd(path, cwd) {
           if (typeof cwd !== "string" || cwd === "") return path;
           const root = cwd.replace(/[/\\]+$/u, "");
           if (path.startsWith(`${root}/`) || path.startsWith(`${root}\\`)) return path.slice(root.length + 1);
           return path;
+        }
+        function resolveReferencePath(path, cwd) {
+          if (typeof path !== "string" || path === "") return null;
+          if (path.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(path) || path.startsWith("\\\\")) return path;
+          if (typeof cwd !== "string" || cwd === "") return null;
+          const prefix = cwd.replace(/[\\/]+$/u, "");
+          const relative = path.replace(/^\.\//u, "").replace(/^\.\\/u, "");
+          return `${prefix}/${relative}`;
         }
         function shortenPath(text, max) {
           const value = String(text ?? "");
@@ -751,6 +765,18 @@
           }
           return line;
         }
+        function offsetOfLine(text, line) {
+          if (!Number.isInteger(line) || line < 1) return null;
+          if (line === 1) return 0;
+          let current = 1;
+          for (let index = 0; index < text.length; index += 1) {
+            if (text.charCodeAt(index) === 10) {
+              current += 1;
+              if (current === line) return index + 1;
+            }
+          }
+          return null;
+        }
         function pathReferenceToken(path, directory) {
           if (path === "") return null;
           const target = directory ? `${path}/` : path;
@@ -772,6 +798,58 @@
           const lines = endLine > startLine ? `#L${String(startLine)}-${String(endLine)}` : `#L${String(startLine)}`;
           return `${mention} ${lines}`;
         }
+        const LINE_REFERENCE_RULE = {
+          id: LINE_REFERENCE_ID,
+          order: LINE_REFERENCE_ORDER,
+          match(text, from) {
+            const tokens = /(?<!\S)(@"[^"\n]+"|@[^\s]+)/gu;
+            tokens.lastIndex = from;
+            for (let match = tokens.exec(text); match !== null; match = tokens.exec(text)) {
+              const token = match[0];
+              const start = match.index;
+              const quoted = token.startsWith('@"');
+              const raw = quoted ? token : token.replace(/[.,;:!?，。；：！？]+$/u, "");
+              if (raw.length <= 1) continue;
+              let path = quoted ? raw.slice(2, -1) : raw.slice(1);
+              if (path === "" || path.endsWith("/")) continue;
+              let lineStart = null;
+              let lineEnd = null;
+              let end = start + raw.length;
+              if (!quoted) {
+                const compact = /^(.*)#L(\d+)(?:-(\d+))?$/u.exec(path);
+                if (compact !== null) {
+                  path = compact[1];
+                  lineStart = Number(compact[2]);
+                  lineEnd = compact[3] === void 0 ? lineStart : Number(compact[3]);
+                }
+              }
+              if (lineStart === null) {
+                const tail = text.slice(end);
+                const spaced = /^[ \t]*#L(\d+)(?:-(\d+))?(?=$|[\s.,;:!?，。；：！？])/u.exec(tail);
+                if (spaced !== null) {
+                  lineStart = Number(spaced[1]);
+                  lineEnd = spaced[2] === void 0 ? lineStart : Number(spaced[2]);
+                  end += spaced[0].length;
+                }
+              }
+              if (lineStart === null || lineStart < 1 || lineEnd < lineStart) continue;
+              if (path === "" || path.endsWith("/")) continue;
+              if (/[\u0000-\u001f\u007f-\u009f"]/u.test(path)) continue;
+              return {
+                id: LINE_REFERENCE_ID,
+                start,
+                end,
+                data: {
+                  path,
+                  label: path.split(/[\\/]/u).filter(Boolean).at(-1) ?? path,
+                  lineStart,
+                  lineEnd
+                }
+              };
+            }
+            return void 0;
+          }
+        };
         function menuAnchorFor(event) {
           const fromPointer = event.type === "contextmenu" || (event.button ?? 0) === 2;
           const rect = fromPointer || typeof event.currentTarget?.getBoundingClientRect !== "function" ? null : event.currentTarget.getBoundingClientRect();
@@ -780,8 +858,21 @@
           return { x: raw.x, y: height > 0 ? Math.min(raw.y, Math.max(0, height - 220)) : raw.y };
         }
         function sessionCwd(ctx, sessionId) {
+          let sessions;
           try {
-            const cwd = ctx.sessions?.list?.getSnapshot?.()?.byId?.[sessionId]?.cwd;
+            sessions = ctx.sessions;
+          } catch {
+            sessions = void 0;
+          }
+          if (sessions === void 0) {
+            try {
+              sessions = typeof ctx.get === "function" ? ctx.get("sessions") : void 0;
+            } catch {
+              sessions = void 0;
+            }
+          }
+          try {
+            const cwd = sessions?.list?.getSnapshot?.()?.byId?.[sessionId]?.cwd;
             return typeof cwd === "string" && cwd !== "" ? cwd : void 0;
           } catch {
             return void 0;
@@ -1803,6 +1894,96 @@
           const registry = highlightRegistry();
           if (registry !== void 0) rebuildFindHighlights(registry);
         }
+        function createLineReferenceNode(ctx) {
+          return function LineReferenceNode(props) {
+            const { node, raw, interactive, sessionId } = props;
+            const data = node?.data ?? {};
+            const path = typeof data.path === "string" ? data.path : "";
+            const label = typeof data.label === "string" && data.label !== "" ? data.label : path;
+            const lineStart = typeof data.lineStart === "number" && Number.isFinite(data.lineStart) ? Math.trunc(data.lineStart) : null;
+            const lineEnd = typeof data.lineEnd === "number" && Number.isFinite(data.lineEnd) ? Math.trunc(data.lineEnd) : lineStart;
+            const [present, setPresent] = React.useState(null);
+            React.useEffect(() => {
+              if (path === "" || typeof sessionId !== "string" || sessionId === "") {
+                setPresent(false);
+                return void 0;
+              }
+              const stat = ctx.remote?.workspaceFiles?.stat;
+              if (typeof stat !== "function") {
+                setPresent(false);
+                return void 0;
+              }
+              const controller = new AbortController();
+              setPresent(null);
+              void stat(sessionId, path, controller.signal).then((result) => {
+                if (!controller.signal.aborted) setPresent(result.ok === true);
+              }).catch(() => {
+                if (!controller.signal.aborted) setPresent(false);
+              });
+              return () => {
+                controller.abort();
+              };
+            }, [path, sessionId]);
+            if (path === "" || lineStart === null || present !== true) {
+              return h("span", null, typeof raw === "string" ? raw : "");
+            }
+            const lineText = lineEnd !== null && lineEnd > lineStart ? `#L${String(lineStart)}-${String(lineEnd)}` : `#L${String(lineStart)}`;
+            const style = {
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "3px",
+              maxWidth: "100%",
+              padding: "0 5px",
+              margin: "0 1px",
+              border: ".5px solid var(--dsw-alias-border-l2)",
+              borderRadius: "6px",
+              background: "var(--dsw-alias-bg-layer-1)",
+              color: "var(--dsw-alias-label-primary)",
+              font: "inherit",
+              lineHeight: "18px",
+              verticalAlign: "baseline",
+              textDecoration: "none",
+              cursor: interactive === true ? "pointer" : "default"
+            };
+            const open = (event) => {
+              if (interactive !== true) return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (typeof sessionId !== "string" || sessionId === "") return;
+              const absolute = resolveReferencePath(path, sessionCwd(ctx, sessionId));
+              const address = absolute === null ? sessionFileAddress(sessionId, path) : absoluteFileAddress(absolute);
+              try {
+                ctx.sidebarRight.openResource(address, {
+                  kind: EDITOR_KIND,
+                  params: {
+                    sessionId,
+                    path: absolute ?? path,
+                    line: lineStart,
+                    ...lineEnd !== null && lineEnd > lineStart ? { lineEnd } : {}
+                  }
+                });
+              } catch (error) {
+                ctx.logger?.warn?.("workspace-editor: open line reference failed", error);
+              }
+            };
+            const children = [
+              h("span", { key: "icon", style: { display: "inline-flex", flex: "none" } }, glyph("file", 14)),
+              h("span", { key: "name", style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, label),
+              h("span", { key: "line", style: { flex: "none", opacity: 0.65, fontVariantNumeric: "tabular-nums" } }, lineText)
+            ];
+            const common = {
+              className: "dsh-we-line-ref",
+              title: typeof raw === "string" ? raw : path,
+              style,
+              "data-workspace-editor-line-ref": path,
+              "data-workspace-editor-line-ref-line": String(lineStart)
+            };
+            if (interactive === true) {
+              return h("button", { ...common, type: "button", onClick: open }, ...children);
+            }
+            return h("span", common, ...children);
+          };
+        }
         function InputSink(props) {
           const { sessionId, inputActions, session } = props;
           const id = typeof sessionId === "string" && sessionId !== "" ? sessionId : session?.sessionId;
@@ -1817,7 +1998,7 @@
         }
         function createEditor(ctx) {
           function EditorSurface(props) {
-            const { t, sessionId, path, wrap, onToggleWrap, onBackToPreview, scrollportRef, reloadKey, variant, onLoaded, onFailed, inputActions } = props;
+            const { t, sessionId, path, wrap, onToggleWrap, onBackToPreview, scrollportRef, reloadKey, variant, onLoaded, onFailed, inputActions, revealLine, revealEndLine, revealRevision } = props;
             const storageKey = `${sessionId}\0${path}`;
             const [doc, setDoc] = React.useState({ phase: "loading" });
             const [draft, setDraft] = React.useState("");
@@ -1998,6 +2179,48 @@
               if (dirtyRef.current) drafts.set(storageKey, { text: draftRef.current, version: docRef.current.version });
               else drafts.delete(storageKey);
             }, [storageKey]);
+            React.useLayoutEffect(() => {
+              if (typeof revealLine !== "number" || !Number.isInteger(revealLine) || revealLine < 1) return;
+              if (doc.phase !== "ready") return;
+              const area = areaRef.current;
+              if (area === null) return;
+              const text = draftRef.current;
+              const start = offsetOfLine(text, revealLine);
+              if (start === null) return;
+              let end = start;
+              if (typeof revealEndLine === "number" && revealEndLine > revealLine) {
+                const next = offsetOfLine(text, revealEndLine + 1);
+                end = next === null ? text.length : Math.max(start, next - 1);
+              }
+              area.focus();
+              area.setSelectionRange(start, end);
+              const layer = hlRef.current;
+              const textNode = layer?.firstChild ?? null;
+              if (layer !== null && textNode !== null && textNode.nodeType === 3) {
+                const normalized = normalizeNewlines(text);
+                const normalizedStart = offsetOfLine(normalized, revealLine);
+                if (normalizedStart !== null) {
+                  const previous = layer.scrollTop;
+                  layer.scrollTop = 0;
+                  try {
+                    const range = document.createRange();
+                    range.setStart(textNode, Math.min(normalizedStart, textNode.data.length));
+                    range.collapse(true);
+                    const rect = range.getBoundingClientRect();
+                    const layerRect = layer.getBoundingClientRect();
+                    const style = window.getComputedStyle(layer);
+                    const lineHeight = Number.parseFloat(style.lineHeight);
+                    const fallback = (Number.parseFloat(style.fontSize) || 14) * 1.6;
+                    const step = Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : fallback;
+                    area.scrollTop = Math.max(0, Math.min(area.scrollHeight, rect.top - layerRect.top - step * 2));
+                  } finally {
+                    layer.scrollTop = previous;
+                  }
+                }
+              }
+              syncHighlight();
+              syncGutter();
+            }, [doc.phase, revealLine, revealEndLine, revealRevision, syncHighlight, syncGutter]);
             React.useEffect(() => {
               if (save.phase !== "saved" && send.phase !== "sent") return void 0;
               const timer = setTimeout(() => {
@@ -2662,7 +2885,8 @@
               const tabId = tab?.id;
               ctx.sidebarRight.openResource(sessionFileAddress(target.sessionId, target.path), {
                 kind: NATIVE_PREVIEW_KIND,
-                ...typeof tabId === "string" && tabId !== "" ? { replaceTab: tabId } : {}
+                ...typeof tabId === "string" && tabId !== "" ? { replaceTab: tabId } : {},
+                ...target.line === void 0 ? {} : { params: { line: target.line } }
               });
             };
             if (target === null) {
@@ -2689,7 +2913,10 @@
               scrollportRef: null,
               reloadKey: "tab",
               variant: "dsh-we-pane",
-              inputActions
+              inputActions,
+              revealLine: target.line,
+              revealEndLine: target.lineEnd,
+              revealRevision: target.revealRevision
             });
           }
           function EditAction(props) {
@@ -5337,6 +5564,14 @@ ${d.entries.map((e) => `  ${e}`).join("\n")}`
             { id: OPTIONAL_RENDERER_ID, extensions: OPTIONAL_EXTENSIONS, priority: "builtin" }
           ];
           ctx.effect(() => ctx.locale.register(NS, { zh, en }), "workspace-editor: dictionaries");
+          ctx.inject(["uiConversation"], (scoped) => {
+            scoped.effect(() => scoped.uiConversation.userText.register(LINE_REFERENCE_RULE), "workspace-editor: line reference rule");
+          });
+          ctx.effect(() => ctx.slots.inject("conversation.user.text.node", () => ctx.slots.register({
+            name: "conversation.user.text.node",
+            key: LINE_REFERENCE_ID,
+            priority: 100
+          }, createLineReferenceNode(ctx))), "workspace-editor: line reference chip");
           for (const band of bands) {
             ctx.effect(() => ctx.documentPreviews.register({
               id: band.id,

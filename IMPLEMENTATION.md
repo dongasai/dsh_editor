@@ -448,7 +448,7 @@ N 个网络请求既慢又没道理。顺带一个好处：`sortEntries` 成了�
 文件行发不带行号的 `@路径`，目录行按官方 grammar 发 `@目录/`（带空白时是**不闭合**的
 `@"目录/`）；路径同样相对工作区根，写入面与失败提示也共用编辑器那套口径。引用文本一律由
 `fileReferenceToken()` / `directoryReferenceToken()` / `lineReferenceToken()` 拼，不在某个
-入口自己拼字符串。四个设计点：
+入口自己拼字符串。显示端另有一套本插件自己的行号引用规则（见第 2、5 点）。设计点：
 
 **1. 写入口袋：官方 `InputActions`，两条路都试。** DSH 给插件的公开写入面是 `inputActions`：
 `captureInsertion()` 拿「当前选区 + 草稿版本」的快照，`insertText(text, span)` 按这个快照 CAS
@@ -468,13 +468,17 @@ N 个网络请求既慢又没道理。顺带一个好处：`sortEntries` 成了�
 任何报错**。`node --check` 只验语法，这种语义错误它看不见；要用 acorn 确认那个 `return` 仍是
 `CallExpression` 才算数。两条教训都固化在 AGENTS.md 约束 19。
 
-**2. 纯文本而不是芯片，行号不能粘进引用。** 带结构化引用的插入（`slash/input-insert-reference`）
-只对内通过 scoped event 开放，不跨插件边界；而公开面只有 `insertText`。所以 `@路径` 以普通字符
-落进输入框，由官方引用规则重新识别成可点击的文件引用。**行号必须隔一个空格放在引用之外**：
-DSH 的 `@` 语法把 `@` 到空白前的整段当路径，`@路径#L15` 会拿 `路径#L15` 去 stat，文件查不到
-就退化成不可点击的纯文本（用户实际踩到过）。`#L` 因此只是给模型看的纯文本提示，点击引用只打开
-文件、不跳行。引用在**右键那一刻**就算好并缓存进菜单状态：点菜单不会动选区，先算一次还能让
-菜单项的 title 直接显示「将要插入什么」。
+**2. 插入的是纯文本，显示由插件自己的行号协议接管。** 带结构化引用的插入
+（`slash/input-insert-reference`）只对内通过 scoped event 开放，不跨插件边界；而公开面只有
+`insertText`。所以 `@路径 #L15` 以普通字符落进输入框。**生成时行号和引用之间仍留一个空格**：
+DSH 官方的 `@` 语法把 `@` 到空白前的整段当路径，`@路径#L15` 在插件没加载时会被拿去 stat 一个
+不存在的 `路径#L15`，整段退化成纯文本（用户实际踩到过）；留空格后，即使本插件的规则不在，
+官方仍能识别 `@路径`。显示端由本插件在 `uiConversation.userText` 注册 `LINE_REFERENCE_RULE`
+接管：规则 order 20（早于官方 `fileReferenceRule` 的 30），同时识别旧紧凑格式
+`@路径#L15` 与空格格式 `@路径 #L15`，覆盖整段后交给 `conversation.user.text.node` 的
+`@dongasai/dsh-editor/line` 组件渲染成行号 chip。这样历史消息里的紧凑格式也不会失效，而普通
+不带行号的 `@路径` 仍原样交给官方规则。引用在**右键那一刻**就算好并缓存进菜单状态：点菜单
+不会动选区，先算一次还能让菜单项的 title 直接显示「将要插入什么」。
 
 **3. 尾随空格是安全相关，不是排版。** `@` 触发检测（`activeAtToken`）要求触发 token 紧贴光标才
 算「正在输入」。插入的文本如果以引用或 `#L15-20` 结尾、光标停在尾部，检测会认为用户在输 `@`
@@ -489,6 +493,16 @@ DSH 的 `@` 语法把 `@` 到空白前的整段当路径，`@路径#L15` 会拿 
 右键菜单**替代原生文本框菜单**（`preventDefault`）：原生菜单里没有「发送到 DSH」，而在原生菜单
 旁边再挂浮层会出现两份菜单。替代的代价是剪切 / 复制 / 粘贴 / 全选要自己实现，所以照给了这四项；
 「粘贴」读不了剪贴板（非安全上下文 / 权限被拒）时静默跳过，键盘快捷键不受影响。
+
+**5. 行号 chip 点击之后怎么定位。** `createLineReferenceNode(ctx)` 注册的 chip 先
+`workspaceFiles.stat` 确认文件存在（和官方 file 引用一样，查不到退回原文），点击时用
+`absoluteFileAddress()`（相对路径先按会话工作区根解析）打开**本插件的编辑器页签**
+（`kind: EDITOR_KIND`），并把 `{ sessionId, path, line, lineEnd }` 写进 navigation params。
+`paneTarget()` 从 `tab.navigation.params` 读出行号，也把 `tab.navigation.revision` 一并带出 ——
+这样再次点击同一条引用时，即使行号数字没变，`revealRevision` 也会变化，编辑器会重新滚过去。
+`EditorSurface` 在 `doc.phase === 'ready'` 后用 `offsetOfLine()` 算选区，再用高亮层的镜像文本
+建一个 `Range` 取目标行的 y 坐标（高亮层与 textarea 同一套排版，换行展开也准），最后把
+`scrollTop` 贴过去并同步高亮层 / 行号栏。行号引用只动选区与滚动，不改草稿、不污染版本闸。
 
 ## 浏览器半边：数据不丢的四条规矩
 

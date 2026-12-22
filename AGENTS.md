@@ -55,7 +55,7 @@ fiber，不会重新读盘。判据（可直接 curl，无需认证）：`GET /w
 | 文件 | 作用 |
 |---|---|
 | [index.js](index.js) | Host 半边全部实现：六条路由共用外壳 + 三道闸 + 版本闸 + `node:fs` 的 errno 映射 + base64 线性校验 |
-| [client.js](client.js) | 浏览器半边全部实现：三档入口 + `EditorSurface` + 语法高亮层与令牌表 + 删除按钮 + 「文件编辑」文件树面板（含剪贴板 / 粘贴）+ 右键菜单动作（复制路径 / 复制相对路径 / 在终端打开，编辑器与文件树共用一份实现）+ 右键「发送到 DSH」（编辑器发 `@路径` 加空格分隔的行号提示，文件树发文件 / 目录引用） |
+| [client.js](client.js) | 浏览器半边全部实现：三档入口 + `EditorSurface` + 语法高亮层与令牌表 + 删除按钮 + 「文件编辑」文件树面板（含剪贴板 / 粘贴）+ 右键菜单动作（复制路径 / 复制相对路径 / 在终端打开，编辑器与文件树共用一份实现）+ 右键「发送到 DSH」（编辑器发 `@路径 #L`，文件树发文件 / 目录引用）与插件自己的行号引用聊天协议（规则 + chip + 点击定位编辑器行） |
 | [cordis.patch.yml](cordis.patch.yml) | 插进 profile 的那一行 |
 | [package.json](package.json) | bundle 清单：`dsh.bundle.patch` + `dsh.client`（`platform` / `immediately` / `inject`） |
 | [locale/zh.json](locale/zh.json) / [locale/en.json](locale/en.json) | 插件列表里的标题与描述 |
@@ -77,12 +77,12 @@ contains → 自判 sandboxPolicy）→ `entryNoFollow` → `requireParentDirect
 
 `client.js` 内部顺序：常量（`WRITE_URL` / `DELETE_URL` / `MKDIR_URL` / `RENAME_URL` / `COPY_URL` /
 `UPLOAD_URL` / `MAX_PASTE_BYTES` / 两个扩展名表 / 四个 id（默认渲染器、可选渲染器、编辑器页签、
-图片页签）/ `EDITOR_TAB_PATTERN` / `IMAGE_TAB_PATTERN` / 模块级 `drafts` /
-`inputTargets` / `filesClipboard` / `CSS`）→ 文案 `zh` / `en` → 地址与纯工具
+图片页签）/ `EDITOR_TAB_PATTERN` / `IMAGE_TAB_PATTERN` / `LINE_REFERENCE_ID` / `LINE_REFERENCE_ORDER` /
+模块级 `drafts` / `inputTargets` / `filesClipboard` / `CSS`）→ 文案 `zh` / `en` → 地址与纯工具
 （`addressParts` / `parseSessionFileAddress` / `absoluteFileAddress` / `fileNameOf` / `paneTarget` /
-`relativizeToCwd` / `lineNumberOf` / `pathReferenceToken` / `fileReferenceToken` /
-`directoryReferenceToken` / `lineReferenceToken` / `menuAnchorFor` / `sessionCwd` /
-`writeClipboard` / `readClipboard`）→ **路径工具区**（`/* path-tools:start */` …
+`relativizeToCwd` / `resolveReferencePath` / `lineNumberOf` / `offsetOfLine` / `pathReferenceToken` /
+`fileReferenceToken` / `directoryReferenceToken` / `lineReferenceToken` / `LINE_REFERENCE_RULE` /
+`menuAnchorFor` / `sessionCwd` / `writeClipboard` / `readClipboard`）→ **路径工具区**（`/* path-tools:start */` …
 `/* path-tools:end */`：`shortenPath`，**必须留在工厂作用域** —— 它被 `EditorSurface` 与
 `ImageBody` 共用）→ **文件树纯函数区**（`/* tree:start */` …
 `/* tree:end */`：`TREE_SORT_KEYS` / `DEFAULT_TREE_SORT` / `TREE_CHAIN_MAX` /
@@ -96,7 +96,8 @@ contains → 自判 sandboxPolicy）→ `entryNoFollow` → `requireParentDirect
 `clikeRules` / `makeScanner` / `scannerFor` / `languageOfPath` / `normalizeNewlines` /
 `needsTrailingLine` / `highlightRegistry` / `highlightSupported` / `tokenize`）→
 `HIGHLIGHT_API_SUPPORTED` + `applyHighlights` / `releaseHighlights` / `rebuildHighlights`（DOM 侧，
-Range 与 `CSS.highlights`）→ `InputSink`（`conversation.input.dock` 哨兵）→
+Range 与 `CSS.highlights`）→ `createLineReferenceNode(ctx)`（行号引用 chip：stat + 打开编辑器页签并带
+`line` / `lineEnd`）→ `InputSink`（`conversation.input.dock` 哨兵）→
 `createEditor(ctx)`（`EditorSurface` / `DocumentBody` / `PaneBody` / `EditAction` / `DeleteAction`）
 → **两半共用的动作层**（`useNotice` 一次性提示状态机 / `copyPathText` / `copyPathToClipboard` /
 `directoryOfFile` / `openTerminalAt`+`sendCdInto`+`waitForTerminalTab`：编辑器菜单、文件树菜单、
@@ -179,10 +180,11 @@ Range 与 `CSS.highlights`）→ `InputSink`（`conversation.input.dock` 哨兵�
     `fileReferenceToken()`（文件树里的文件）、`directoryReferenceToken()`（文件树里的目录，
     尾斜杠 / 带空白时不闭合引号按官方 grammar）拼，自己拼字符串必然绕不开
     引号 / 空白 / 控制字符的边界（官方 grammar 表示不了的就是 `null`，别硬塞）。
-    **行号不能粘进 `@` token**：DSH 的 `@` 语法把 `@` 到空白前整段当路径，`@a.html#L2` 会让
-    stat 失败、引用退化成纯文本；`lineReferenceToken()` 因此返回 `@a.html #L2`（空格分隔，
-    引用在前、纯文本行号在后）。两面共用「槽位 prop 优先 + `inputTargets` 哨兵兜底」，
-    失败提示落在各自位置的横幅，不静默失败。
+    **生成时行号必须隔一个空格**：DSH 官方的 `@` 语法把 `@` 到空白前整段当路径，
+    `@a.html#L2` 在插件没加载时会被拿去 stat 一个不存在的 `a.html#L2`、整段退化成纯文本；
+    `lineReferenceToken()` 因此返回 `@a.html #L2`（空格分隔）。紧凑格式只由本插件自己的显示
+    规则兼容（约束 28），不要反过来把它当生成格式。两面共用「槽位 prop 优先 + `inputTargets`
+    哨兵兜底」，失败提示落在各自位置的横幅，不静默失败。
 18. **高亮层与 textarea 必须逐字逐行重合**：字体 / 内边距 / 换行规则放在**同一条 CSS 规则**里
     （`.dsh-we-editor,.dsh-we-hl`）；宽度按 `textarea.clientWidth` 贴（滚动条会改变内容宽度）、
     滚动位置每轮渲染后贴一次并在 `onScroll` 里直接贴；**正文结尾是换行或正文为空时要补一个
@@ -277,6 +279,17 @@ Range 与 `CSS.highlights`）→ `InputSink`（`conversation.input.dock` 哨兵�
     挂在 `PaneBody`，不要给 `DocumentBody`（渲染器正文已经在官方预览里）也加一颗。
     `client.js` 现在是 `src/client.js` 经 esbuild 的产物：改完源码必须 `npm run build`，只改产物
     会被下次构建覆盖。
+
+28. **行号引用是本插件自己的聊天协议，不是官方 `@` 语法**：`LINE_REFERENCE_RULE` 必须注册到
+    `uiConversation.userText`，order 20（早于官方 `fileReferenceRule` 的 30）—— 同起点时由本插件
+    接管；规则要同时识别旧紧凑格式 `@路径#L2` 与空格格式 `@路径 #L2`（含带空格引号路径、
+    `#L15-20` 范围），普通无行号的 `@路径` 必须返回 undefined，绝不能吞掉官方引用。
+    `conversation.user.text.node` 必须注册同 id 的 `@dongasai/dsh-editor/line` chip；组件先用
+    `workspaceFiles.stat` 确认文件存在（查不到退回原文，不造点不开的 chip），点击时用
+    `EDITOR_KIND` 打开**本插件编辑器页签**并传 `line` / `lineEnd`。`paneTarget()` 要把
+    `line` / `lineEnd` / `tab.navigation.revision` 带出来，`EditorSurface` 的定位只动选区与滚动、
+    不改草稿；滚动坐标用高亮层的镜像文本建 `Range` 算（换行展开才准），不能拿行号乘行高。
+    `uiConversation` 不在时只是聊天里没有行号 chip，编辑器不能因此挂掉。
 
 ## 代码风格
 
@@ -446,7 +459,8 @@ handler，否则「该不该冒泡」这一整类问题根本进不了视野；
   子树不在范围里，改排序会改范围落点）、排序偏好不持久化、目录链折叠会为探测多读几层并为保鲜订阅变更
   （读盘与订阅数每次挂载各上限 64）、批量删除逐条串行（条数多时会有可感耗时）、
   改名的预检窗口、递归
-  删除只盖直接条目、`link:` 下 Host 半边要重启、草稿只在内存里、发送的是纯文本引用而非芯片、
+  删除只盖直接条目、`link:` 下 Host 半边要重启、草稿只在内存里、发送插入的是纯文本（显示时由
+  本插件自己的行号规则渲染 chip，插件停用则退回官方 `@` 行为）、
   发送目标恒为当前会话、右键菜单替代原生文本框菜单、插入不聚焦输入框、
   粘贴只收文件且单个 4 MiB 上限、纯文本粘贴不处理、剪贴板里的目录不支持、菜单那条粘贴路丢失
   文件名、内部剪贴板只在内存里且换会话粘贴会被 403 挡下、复制相对路径的基准是工作区根且根
