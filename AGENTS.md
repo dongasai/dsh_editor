@@ -55,7 +55,7 @@ fiber，不会重新读盘。判据（可直接 curl，无需认证）：`GET /w
 | 文件 | 作用 |
 |---|---|
 | [index.js](index.js) | Host 半边全部实现：六条路由共用外壳 + 三道闸 + 版本闸 + `node:fs` 的 errno 映射 + base64 线性校验 |
-| [client.js](client.js) | 浏览器半边全部实现：三档入口 + `EditorSurface` + 语法高亮层与令牌表 + 删除按钮 + 「文件编辑」文件树面板（含剪贴板 / 粘贴）+ 右键菜单动作（复制路径 / 复制相对路径 / 在终端打开，编辑器与文件树共用一份实现）+ 右键「发送到 DSH」 |
+| [client.js](client.js) | 浏览器半边全部实现：三档入口 + `EditorSurface` + 语法高亮层与令牌表 + 删除按钮 + 「文件编辑」文件树面板（含剪贴板 / 粘贴）+ 右键菜单动作（复制路径 / 复制相对路径 / 在终端打开，编辑器与文件树共用一份实现）+ 右键「发送到 DSH」（编辑器发带行号引用，文件树发文件 / 目录引用） |
 | [cordis.patch.yml](cordis.patch.yml) | 插进 profile 的那一行 |
 | [package.json](package.json) | bundle 清单：`dsh.bundle.patch` + `dsh.client`（`platform` / `immediately` / `inject`） |
 | [locale/zh.json](locale/zh.json) / [locale/en.json](locale/en.json) | 插件列表里的标题与描述 |
@@ -80,7 +80,8 @@ contains → 自判 sandboxPolicy）→ `entryNoFollow` → `requireParentDirect
 图片页签）/ `EDITOR_TAB_PATTERN` / `IMAGE_TAB_PATTERN` / 模块级 `drafts` /
 `inputTargets` / `filesClipboard` / `CSS`）→ 文案 `zh` / `en` → 地址与纯工具
 （`addressParts` / `parseSessionFileAddress` / `absoluteFileAddress` / `fileNameOf` / `paneTarget` /
-`relativizeToCwd` / `lineNumberOf` / `lineReferenceToken` / `menuAnchorFor` / `sessionCwd` /
+`relativizeToCwd` / `lineNumberOf` / `pathReferenceToken` / `fileReferenceToken` /
+`directoryReferenceToken` / `lineReferenceToken` / `menuAnchorFor` / `sessionCwd` /
 `writeClipboard` / `readClipboard`）→ **路径工具区**（`/* path-tools:start */` …
 `/* path-tools:end */`：`shortenPath`，**必须留在工厂作用域** —— 它被 `EditorSurface` 与
 `ImageBody` 共用）→ **文件树纯函数区**（`/* tree:start */` …
@@ -174,8 +175,11 @@ Range 与 `CSS.highlights`）→ `InputSink`（`conversation.input.dock` 哨兵�
 17. **「发送到 DSH」的两个细节不要「顺手优化」掉**：插进输入框的引用**必须带尾随空格** ——
     否则 `@` 触发检测会认为用户正在输引用、把 `@` 文件菜单唤出来，用户得手动 Esc；
     `captureInsertion()` 与 `insertText()` 必须挨着调用 —— 中间任何编辑都会让版本 CAS 失败、
-    插入被静默拒绝。引用文本只用 `lineReferenceToken()` 拼，自己拼字符串必然绕不开
-    引号 / 空白 / 控制字符的边界（官方 grammar 表示不了的就是 `null`，别硬塞）。
+    插入被静默拒绝。引用文本只用 `lineReferenceToken()`（编辑器带行号）、
+    `fileReferenceToken()`（文件树里的文件）、`directoryReferenceToken()`（文件树里的目录，
+    尾斜杠 / 带空白时不闭合引号按官方 grammar）拼，自己拼字符串必然绕不开
+    引号 / 空白 / 控制字符的边界（官方 grammar 表示不了的就是 `null`，别硬塞）。两面共用
+    「槽位 prop 优先 + `inputTargets` 哨兵兜底」，失败提示落在各自位置的横幅，不静默失败。
 18. **高亮层与 textarea 必须逐字逐行重合**：字体 / 内边距 / 换行规则放在**同一条 CSS 规则**里
     （`.dsh-we-editor,.dsh-we-hl`）；宽度按 `textarea.clientWidth` 贴（滚动条会改变内容宽度）、
     滚动位置每轮渲染后贴一次并在 `onScroll` 里直接贴；**正文结尾是换行或正文为空时要补一个

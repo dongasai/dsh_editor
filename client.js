@@ -751,6 +751,19 @@
           }
           return line;
         }
+        function pathReferenceToken(path, directory) {
+          if (path === "") return null;
+          const target = directory ? `${path}/` : path;
+          if (/[\u0000-\u001f\u007f-\u009f"]/u.test(target)) return null;
+          if (!/\s/u.test(target)) return `@${target}`;
+          return directory ? `@"${target}` : `@"${target}"`;
+        }
+        function fileReferenceToken(path) {
+          return pathReferenceToken(path, false);
+        }
+        function directoryReferenceToken(path) {
+          return pathReferenceToken(path, true);
+        }
         function lineReferenceToken(path, startLine, endLine) {
           if (path === "") return null;
           if (startLine < 1 || endLine < startLine) return null;
@@ -3504,7 +3517,7 @@
             return h(FilesTree, { ...props, root, key: `${sessionId}\0${root}` });
           }
           function FilesTree(props) {
-            const { sessionId, root, useTabInfo, t } = props;
+            const { sessionId, root, useTabInfo, t, inputActions } = props;
             let tab = null;
             try {
               if (typeof useTabInfo === "function") {
@@ -3900,6 +3913,23 @@
                 }
                 notify(t(result.key), "error", true);
               });
+            };
+            const sendToInput = (path, type) => {
+              const reference = type === "directory" ? directoryReferenceToken(relativizeToCwd(path, root)) : fileReferenceToken(relativizeToCwd(path, root));
+              if (reference === null) {
+                notify(t("send.failed.path"), "error", true);
+                return;
+              }
+              const actions = inputActions ?? inputTargets.get(sessionId);
+              if (actions === void 0 || typeof actions.captureInsertion !== "function" || typeof actions.insertText !== "function") {
+                notify(t("send.failed.input"), "error", true);
+                return;
+              }
+              if (!actions.insertText(`${reference} `, actions.captureInsertion())) {
+                notify(t("send.failed.busy"), "error", true);
+                return;
+              }
+              notify(t("send.sent", { token: reference }), "ok");
             };
             const armClipboard = (next) => {
               filesClipboard = next;
@@ -4998,6 +5028,9 @@
                 menuItem("open", "open", menu.path, t("files.open"), () => {
                   openFile(menu.path);
                 }, menu.type !== "file"),
+                menuItem("send", "file", menu.path, t("send.menu"), () => {
+                  sendToInput(menu.path, menu.type);
+                }, false),
                 h("div", { className: "dsh-wef-menu-sep", key: "sep" }),
                 menuItem("rename", "rename", menu.path, t("files.rename"), () => {
                   startRename(menu.path);

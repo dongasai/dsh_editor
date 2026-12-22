@@ -43,7 +43,10 @@
  * 编辑器正文的文本框上**右键**有一份菜单：除剪切 / 复制 / 粘贴 / 全选外，最后一项是
  * **「发送到 DSH 输入框」** —— 它把「当前文件 + 选区所在行」拼成 DSH 的 `@` 引用
  * （`@A.html#L15` / `@A.html#L15-20`，工作区内的路径按相对路径写）插进**这个会话的**
- * 对话输入框，位置就是输入框里光标上次所在处。
+ * 对话输入框，位置就是输入框里光标上次所在处。**「文件编辑」面板的右键菜单里也有同一项**：
+ * 文件行发 `@文件`（不带行号），目录行按官方 grammar 发 `@目录/`；两面共用
+ * `fileReferenceToken()` / `directoryReferenceToken()` / `lineReferenceToken()` 与同一个
+ * `inputTargets` 兜底。
  *
  * 写入面的来源有两条，**两条都不假设侧栏槽位实际传了什么 prop**：
  *
@@ -1007,6 +1010,42 @@ window.__ModuleLoader__.load({
         if (text.charCodeAt(index) === 10) line += 1
       }
       return line
+    }
+
+    /**
+     * 拼一条不带行号的 `@` 引用：文件是 `@A.html`，目录是 `@dir/`。
+     *
+     * 目录按官方 `formatFileMention` 的写法带尾斜杠；带空白时文件用 `@"a b.html"`、
+     * 目录用**不闭合**的 `@"a b/`（官方 grammar 靠它继续往下钻）。路径或目录尾斜杠里
+     * 含控制字符 / 双引号时返回 null —— grammar 表示不了，别硬塞。
+     * @param path - 工作区相对路径或绝对路径（目录不带尾斜杠）。
+     * @param directory - true 表示这是一个目录。
+     * @returns 引用文本，或 null。
+     */
+    function pathReferenceToken(path, directory) {
+      if (path === '') return null
+      const target = directory ? `${path}/` : path
+      if (/[\u0000-\u001f\u007f-\u009f"]/u.test(target)) return null
+      if (!/\s/u.test(target)) return `@${target}`
+      return directory ? `@"${target}` : `@"${target}"`
+    }
+
+    /**
+     * 拼一个不换行号的**文件**引用（`@A.html` / `@"a b.html"`）。
+     * @param path - 工作区相对路径或绝对路径。
+     * @returns 引用文本，或 null。
+     */
+    function fileReferenceToken(path) {
+      return pathReferenceToken(path, false)
+    }
+
+    /**
+     * 拼一个**目录**引用（`@dir/` / `@"a b/`，与官方 grammar 一致）。
+     * @param path - 工作区相对路径或绝对路径（不带尾斜杠）。
+     * @returns 引用文本，或 null。
+     */
+    function directoryReferenceToken(path) {
+      return pathReferenceToken(path, true)
     }
 
     /**
@@ -4134,7 +4173,7 @@ window.__ModuleLoader__.load({
        * @returns 工具条、横幅、树与确认条。
        */
       function FilesTree(props) {
-        const { sessionId, root, useTabInfo, t } = props
+        const { sessionId, root, useTabInfo, t, inputActions } = props
         let tab = null
         try {
           if (typeof useTabInfo === 'function') {
@@ -4733,6 +4772,38 @@ window.__ModuleLoader__.load({
             }
             notify(t(result.key), 'error', true)
           })
+        }
+
+        /**
+         * 「发送到 DSH 输入框」：把这一行的路径按 `@` 引用插进**当前会话**的对话输入框。
+         *
+         * 文件行发 `@文件`（不带行号），目录行按官方 grammar 发 `@目录/`；路径相对工作区根
+         * （与「复制相对路径」同一口径）。写入面与编辑器右键菜单同一份兜底：槽位 prop 优先，
+         * 没有就用 `conversation.input.dock` 哨兵登记进 `inputTargets` 的那份。
+         * 引用拼法与插入失败的话术也共用编辑器那套，只有横幅落在面板自己的位置。
+         * @param path - 被右键的绝对路径。
+         * @param type - `'file'` 或 `'directory'`。
+         * @returns 无。
+         */
+        const sendToInput = (path, type) => {
+          const reference = type === 'directory'
+            ? directoryReferenceToken(relativizeToCwd(path, root))
+            : fileReferenceToken(relativizeToCwd(path, root))
+          if (reference === null) {
+            notify(t('send.failed.path'), 'error', true)
+            return
+          }
+          const actions = inputActions ?? inputTargets.get(sessionId)
+          if (actions === undefined || typeof actions.captureInsertion !== 'function' || typeof actions.insertText !== 'function') {
+            notify(t('send.failed.input'), 'error', true)
+            return
+          }
+          // 尾随空格必须是文本的一部分：没有它，光标停在引用尾部会再唤出 `@` 文件菜单。
+          if (!actions.insertText(`${reference} `, actions.captureInsertion())) {
+            notify(t('send.failed.busy'), 'error', true)
+            return
+          }
+          notify(t('send.sent', { token: reference }), 'ok')
         }
 
         /** 换一块内部剪贴板：模块级那份是真相，`setClipboard` 只是让界面跟上。 */
@@ -5877,6 +5948,7 @@ window.__ModuleLoader__.load({
         menuItem('new-file', 'newFile', menu.path, null, () => { startCreate(menu.path, 'file') }, menu.type === 'file'),
         menuItem('new-folder', 'newFolder', menu.path, null, () => { startCreate(menu.path, 'folder') }, menu.type === 'file'),
         menuItem('open', 'open', menu.path, t('files.open'), () => { openFile(menu.path) }, menu.type !== 'file'),
+        menuItem('send', 'file', menu.path, t('send.menu'), () => { sendToInput(menu.path, menu.type) }, false),
         h('div', { className: 'dsh-wef-menu-sep', key: 'sep' }),
         menuItem('rename', 'rename', menu.path, t('files.rename'), () => { startRename(menu.path) }, false),
         menuItem('copy', 'copy', menu.path, t('files.copy'), () => { void copyEntry(menu.path) }, menu.type !== 'file'),
