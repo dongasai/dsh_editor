@@ -41,9 +41,12 @@
  * ## 把文件与行号发到对话输入框
  *
  * 编辑器正文的文本框上**右键**有一份菜单：除剪切 / 复制 / 粘贴 / 全选外，最后一项是
- * **「发送到 DSH 输入框」** —— 它把「当前文件 + 选区所在行」拼成 DSH 的 `@` 引用
- * （`@A.html#L15` / `@A.html#L15-20`，工作区内的路径按相对路径写）插进**这个会话的**
- * 对话输入框，位置就是输入框里光标上次所在处。**「文件编辑」面板的右键菜单里也有同一项**：
+ * **「发送到 DSH 输入框」** —— 它把「当前文件 + 选区所在行」拼成 `@路径` 加一个纯文本的
+ * 行号提示（`@A.html #L15` / `@A.html #L15-20`，工作区内的路径按相对路径写）插进**这个
+ * 会话的**对话输入框，位置就是输入框里光标上次所在处。**为什么行号要和引用之间空一格**：
+ * DSH 的 `@` 引用语法把 `@` 后到空白前整段当路径，`#L15` 粘上去会被当成文件名的一部分，
+ * 文件 stat 不到就退化成不可点击的纯文本。行号因此只能是引用之外的普通文字。
+ * **「文件编辑」面板的右键菜单里也有同一项**：
  * 文件行发 `@文件`（不带行号），目录行按官方 grammar 发 `@目录/`；两面共用
  * `fileReferenceToken()` / `directoryReferenceToken()` / `lineReferenceToken()` 与同一个
  * `inputTargets` 兜底。
@@ -63,8 +66,10 @@
  *
  * 插进去的是**普通文本而不是芯片**：官方公开面 `InputActions` 只有
  * `insertText(text, span)`，没有带结构化引用的插入（带引用的那条路只对内通过
- * scoped event 开放）；`#L` 行号语法交给模型侧解析，与 Harness 系统提示里规定的
- * `@…#L` 引用写法一致。**尾随空格是刻意的** —— `@` 触发检测要求触发 token 紧贴光标，
+ * scoped event 开放）。`@路径` 会被官方引用规则识别成文件引用（前提是路径 stat 得到）；
+ * **行号必须放在引用 token 之外**，写成空格分隔的 `#L15` 普通文本 —— DSH 的 grammar
+ * 把 `@` 到空白前的整段当路径，`#L15` 粘上去会让文件 stat 失败、引用退化成纯文本。
+ * **尾随空格是刻意的** —— `@` 触发检测要求触发 token 紧贴光标，
  * 空格让刚插进去的引用不会又把 `@` 文件菜单唤出来。
  *
  * 拿不到写入面（会话还没起来、对话区没打开、或输入框正被审批 / 问答占用）或插入被拒
@@ -1049,9 +1054,12 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * 拼一个「文件 + 行号」引用（DSH 的 `@` 语法）：`@A.html#L15`、`@A.html#L15-20`。
-     * 路径带空白时按官方 grammar 加引号（`@"a b.html"#L15`），与 `@` 选择器插进去的
-     * 芯片同一套写法，模型侧才认。
+     * 拼一段「文件引用 + 行号提示」文本：`@A.html #L15`、`@A.html #L15-20`。
+     *
+     * **行号不能粘在引用里**：DSH 的 `@` 语法把 `@` 到空白前的整段当路径，`@A.html#L15`
+     * 会拿 `A.html#L15` 去 stat，文件不存在 → 引用退化成纯文本。所以先用
+     * `fileReferenceToken()` 拼出合法引用，再隔一个空格放纯文本行号；路径带空白时引用
+     * 按官方 grammar 加引号（`@"a b.html" #L15`）。
      * @param path - 工作区相对路径或绝对路径。
      * @param startLine - 起始行（1 起）。
      * @param endLine - 结束行；与起始行相同则只写一个行号。
@@ -1060,10 +1068,10 @@ window.__ModuleLoader__.load({
     function lineReferenceToken(path, startLine, endLine) {
       if (path === '') return null
       if (startLine < 1 || endLine < startLine) return null
-      // 与官方 formatFileMention 同一条底线：这些字符进不了 grammar，别硬塞。
-      if (/[\u0000-\u001f\u007f-\u009f"]/u.test(path)) return null
+      const mention = fileReferenceToken(path)
+      if (mention === null) return null
       const lines = endLine > startLine ? `#L${String(startLine)}-${String(endLine)}` : `#L${String(startLine)}`
-      return /\s/u.test(path) ? `@"${path}"${lines}` : `@${path}${lines}`
+      return `${mention} ${lines}`
     }
 
     /**

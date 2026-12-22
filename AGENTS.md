@@ -55,7 +55,7 @@ fiber，不会重新读盘。判据（可直接 curl，无需认证）：`GET /w
 | 文件 | 作用 |
 |---|---|
 | [index.js](index.js) | Host 半边全部实现：六条路由共用外壳 + 三道闸 + 版本闸 + `node:fs` 的 errno 映射 + base64 线性校验 |
-| [client.js](client.js) | 浏览器半边全部实现：三档入口 + `EditorSurface` + 语法高亮层与令牌表 + 删除按钮 + 「文件编辑」文件树面板（含剪贴板 / 粘贴）+ 右键菜单动作（复制路径 / 复制相对路径 / 在终端打开，编辑器与文件树共用一份实现）+ 右键「发送到 DSH」（编辑器发带行号引用，文件树发文件 / 目录引用） |
+| [client.js](client.js) | 浏览器半边全部实现：三档入口 + `EditorSurface` + 语法高亮层与令牌表 + 删除按钮 + 「文件编辑」文件树面板（含剪贴板 / 粘贴）+ 右键菜单动作（复制路径 / 复制相对路径 / 在终端打开，编辑器与文件树共用一份实现）+ 右键「发送到 DSH」（编辑器发 `@路径` 加空格分隔的行号提示，文件树发文件 / 目录引用） |
 | [cordis.patch.yml](cordis.patch.yml) | 插进 profile 的那一行 |
 | [package.json](package.json) | bundle 清单：`dsh.bundle.patch` + `dsh.client`（`platform` / `immediately` / `inject`） |
 | [locale/zh.json](locale/zh.json) / [locale/en.json](locale/en.json) | 插件列表里的标题与描述 |
@@ -178,8 +178,11 @@ Range 与 `CSS.highlights`）→ `InputSink`（`conversation.input.dock` 哨兵�
     插入被静默拒绝。引用文本只用 `lineReferenceToken()`（编辑器带行号）、
     `fileReferenceToken()`（文件树里的文件）、`directoryReferenceToken()`（文件树里的目录，
     尾斜杠 / 带空白时不闭合引号按官方 grammar）拼，自己拼字符串必然绕不开
-    引号 / 空白 / 控制字符的边界（官方 grammar 表示不了的就是 `null`，别硬塞）。两面共用
-    「槽位 prop 优先 + `inputTargets` 哨兵兜底」，失败提示落在各自位置的横幅，不静默失败。
+    引号 / 空白 / 控制字符的边界（官方 grammar 表示不了的就是 `null`，别硬塞）。
+    **行号不能粘进 `@` token**：DSH 的 `@` 语法把 `@` 到空白前整段当路径，`@a.html#L2` 会让
+    stat 失败、引用退化成纯文本；`lineReferenceToken()` 因此返回 `@a.html #L2`（空格分隔，
+    引用在前、纯文本行号在后）。两面共用「槽位 prop 优先 + `inputTargets` 哨兵兜底」，
+    失败提示落在各自位置的横幅，不静默失败。
 18. **高亮层与 textarea 必须逐字逐行重合**：字体 / 内边距 / 换行规则放在**同一条 CSS 规则**里
     （`.dsh-we-editor,.dsh-we-hl`）；宽度按 `textarea.clientWidth` 贴（滚动条会改变内容宽度）、
     滚动位置每轮渲染后贴一次并在 `onScroll` 里直接贴；**正文结尾是换行或正文为空时要补一个

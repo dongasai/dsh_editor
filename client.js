@@ -767,9 +767,10 @@
         function lineReferenceToken(path, startLine, endLine) {
           if (path === "") return null;
           if (startLine < 1 || endLine < startLine) return null;
-          if (/[\u0000-\u001f\u007f-\u009f"]/u.test(path)) return null;
+          const mention = fileReferenceToken(path);
+          if (mention === null) return null;
           const lines = endLine > startLine ? `#L${String(startLine)}-${String(endLine)}` : `#L${String(startLine)}`;
-          return /\s/u.test(path) ? `@"${path}"${lines}` : `@${path}${lines}`;
+          return `${mention} ${lines}`;
         }
         function menuAnchorFor(event) {
           const fromPointer = event.type === "contextmenu" || (event.button ?? 0) === 2;
