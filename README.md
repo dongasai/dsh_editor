@@ -118,25 +118,21 @@ dsh plugin --profile web add link:/data/ai/dsh/dsh_editor
 ### 2. 在右侧栏用起来
 
 1. 打开右侧栏的「文件」页，点开任意一个文本文件。
-2. **默认就以编辑器打开的文件**：`.txt .text .log .json .jsonc .json5 .jsonl .ndjson
-   .yaml .yml .toml .ini .cfg .conf .config .env .properties .lock`
-   —— 官方对这些文件本来也只有只读纯文本 / 代码预览，没有不可替代的能力，所以直接给编辑器
-   当默认视图，点开就能改。
-3. **其它文本 / 代码文件**（`.md .ts .py .sh .html .css .sql .csv` …）：默认仍是官方的排版 /
-   高亮预览。要编辑，**点预览工具栏上的「✎ 编辑」按钮** —— 它用编辑器页签**顶掉**这张预览
-   页签（同一个面板、同一个位置）；该文件的编辑器页签已经开着时只聚焦它。也可以走
-   **「打开方式」下拉**选「编辑器」，那是就地换渲染器，选择按标签页记住。
+2. **官方预览保持原样**：本插件不注册文档渲染器，任何文件点开都还是官方自己的只读预览
+   （`.json`、`.env` 这类也一样）。要编辑，**点预览工具栏上的「✎ 编辑」按钮** —— 它用编辑器
+   页签**顶掉**这张预览页签（同一个面板、同一个位置）；该文件的编辑器页签已经开着时只聚焦它。
+   也可以从本插件的「文件编辑」面板里**单击文件**，直接开编辑器页签。
    **想切回去就点编辑器状态条上的「切回原生预览」**：用官方预览页签顶掉编辑器页签，
    与「✎ 编辑」正好一对。
-4. 改完点**「保存」**，或按 **Ctrl/Cmd+S**。
-5. **在正文里找一段字**：点状态条上的**「查找」按钮**（它不是快捷键，也不绑快捷键）—— 右上角
+3. 改完点**「保存」**，或按 **Ctrl/Cmd+S**。
+4. **在正文里找一段字**：点状态条上的**「查找」按钮**（它不是快捷键，也不绑快捷键）—— 右上角
    出现一个查找框：打进去就**实时高亮全部命中**，右边显示「第几处 / 共几处」；`↑` / `↓` 走到
    上一处、下一处（走到末尾再点会绕回第一处），`Aa` 亮着就是**区分大小写**，`×` 或面板里按
    **Esc** 收起。打开时如果正文里有选区，会把那段预填进去。
-6. **要删掉这个文件**：点预览工具栏上的**「🗑 删除」**（在「✎ 编辑」右边）。第一下只是把它
+5. **要删掉这个文件**：点预览工具栏上的**「🗑 删除」**（在「✎ 编辑」右边）。第一下只是把它
    变成「确认删除」，第二下才真的删 —— 中间那几秒里如果你不点，它会自己变回「删除」。
    删掉的文件**不进回收站**，页签会随之关掉，文件树里那一行也会消失（树自己盯着变更）。
-7. **把文件与行号发到对话输入框**：在编辑器正文里**右键**，选**「发送到 DSH 输入框」** ——
+6. **把文件与行号发到对话输入框**：在编辑器正文里**右键**，选**「发送到 DSH 输入框」** ——
    它把「当前文件 + 选区所在行」拼成 `@路径 #L行号`（选中多行是 `@路径 #L起-止`，没有选区就是
    光标所在行）插进**当前会话的对话输入框**，插在输入框光标上次所在的位置。工作区内的文件按
    相对路径写，工作区外用绝对路径；路径带空格时按官方 grammar 加引号。
@@ -223,8 +219,7 @@ dsh plugin --profile web add link:/data/ai/dsh/dsh_editor
 - 预览工具栏上的「✎ 编辑」**对图片不显示** —— 编辑器对图片给不了任何东西。
 
 **官方那个图片渲染器完全不动**：本插件只补自己的入口（「文件编辑」面板的单击）。官方文件树、
-官方的自动打开、官方右上角的「打开方式」下拉都还走官方图片预览；图片也**不进**「哪些文件能进
-编辑器」那两张表。
+官方的自动打开、官方右上角的「打开方式」下拉都还走官方图片预览；图片也不走本插件的编辑器。
 
 ## 编辑器长什么样
 
@@ -266,8 +261,8 @@ diff / patch，以及 C 家族（C/C++/Java/C#/Go/Rust/Kotlin/Swift/PHP 等，�
 
 ### 数据不会悄悄丢
 
-- **磁盘变了**（模型或别的工具改了同一个文件）：不会覆盖你正在编辑的内容，改为顶部横幅
-  提示，让你选「加载磁盘版本」还是「继续编辑」。
+- **磁盘变了**（模型或别的工具改了同一个文件）：编辑器页签不订阅磁盘自动刷新，手里的正文
+  不会被改掉；保存时由版本闸拦下（见下一条）。点「重新加载」是显式丢弃本地修改、重读磁盘。
 - **保存时磁盘变过**：Host 的版本闸会拒绝，横幅里让你选「覆盖保存」或「加载磁盘版本」。
 - **删除时磁盘变过**：从你点「删除」到点「确认删除」之间文件被改过，Host 一样会拒绝 ——
   按钮变成「仍然删除」，要删得再点一下，不会稀里糊涂删掉别人刚写的东西。
@@ -280,7 +275,7 @@ diff / patch，以及 C 家族（C/C++/Java/C#/Go/Rust/Kotlin/Swift/PHP 等，�
 | 文件 | 作用 |
 |---|---|
 | [index.js](index.js) | **Host 半边**：注册六条变更路由（`write` / `delete` / `mkdir` / `rename` / `copy` / `upload`），路由准入交给 WebServer（`auth: 'required'`），自己做路径围栏、沙箱策略与版本闸；写走 `ctx.fs` 的原子写，其余五条走 `node:fs`。只 import `node:` 内置模块。 |
-| [client.js](client.js) | **浏览器半边**：两档文档渲染器 + 编辑器页签类型 + 预览头部的「编辑」「删除」按钮 + 「文件编辑」工具面板（自带文件树）。 |
+| [client.js](client.js) | **浏览器半边**：编辑器页签类型 + 预览头部的「编辑」「删除」按钮 + 「文件编辑」工具面板（自带文件树）。**不注册文档渲染器**，官方预览保持原样。 |
 | [src/client.js](src/client.js) / [scripts/build-client.mjs](scripts/build-client.mjs) | 浏览器半边源码与 esbuild 构建脚本；改源码后跑 `npm run build` 重新产出 `client.js`。 |
 | [cordis.patch.yml](cordis.patch.yml) | 只插入一行插件；浏览器半边由 `package.json` 的 `dsh.client` 声明，由 dsh-client-modules 扫出来。 |
 | [package.json](package.json) | bundle 清单：`dsh.bundle.patch` + `dsh.client`。 |
@@ -294,8 +289,6 @@ Host 半边 `inject`：`webServer` / `fs` / `sandboxPolicy` / `sessions`
 
 | 扩展点 | 注册物 |
 |---|---|
-| `ctx.documentPreviews.register` | `@dongasai/dsh-editor/text`（`extension` 档，默认视图）、`@dongasai/dsh-editor/text-option`（`builtin` 档，下拉备选） |
-| `sidebar.right.tab.document` | 上面两个 id 的正文 |
 | `ctx.sidebarRightTabs.register` | kind `workspace-editor`，id `@dongasai/dsh-editor/tab`，pattern 命中不了真实地址 |
 | `sidebar.right.pane.tab` | 该 id 的页签正文（编辑器） |
 | `ctx.sidebarRightTabs.register` | kind `workspace-editor-image`，id `@dongasai/dsh-editor/image`，pattern 同样命中不了真实地址（图片的自动打开仍归官方预览） |
@@ -307,19 +300,18 @@ Host 半边 `inject`：`webServer` / `fs` / `sandboxPolicy` / `sessions`
 
 ## 哪些文件能进编辑器
 
-| 档位 | `priority` | 扩展名 | 打开方式 |
-|---|---|---|---|
-| 默认 | `extension` | `.txt .text .log .json .jsonc .json5 .jsonl .ndjson .yaml .yml .toml .ini .cfg .conf .config .env .properties .lock` | 从文件树点开就是编辑器 |
-| 可选 | `builtin` | 代码 / 文档 / 标记 / 表格类（`.md .ts .py .sh .html .css .sql .csv` 等，见 `client.js` 的 `OPTIONAL_EXTENSIONS`） | 只在「打开方式」下拉里出现，不抢默认 |
-| 兜底 | — | 能在预览里显示出正文与 Host 路径的文本文件（预览的「不支持此文件」分支里没有这个按钮） | 点工具栏上的「✎ 编辑」按钮 |
+**没有扩展名白名单，也刻意不抢官方预览**：本插件不注册任何文档渲染器，官方预览对所有文件
+都保持原来的只读视图。编辑器只有两条进入方式：
 
-`priority` 是**档位**而不是排序分值：`extension` 档按扩展名声明就能当默认，`builtin` 档只
-作为显式备选。
+| 入口 | 能进哪些文件 |
+|---|---|
+| 预览工具栏的「✎ 编辑」按钮 | 能在官方预览里显示出正文与 Host 路径的文本文件（预览的「不支持此文件」分支里没有这个按钮）。按钮把当前预览页签换成编辑器页签 |
+| 「文件编辑」面板里单击文件 | 面板里列出的非图片文件都进编辑器页签（没有扩展名的也能进）；图片进本插件的图片预览页签 |
 
-**没有扩展名的文件（`Makefile`、`LICENSE`）进不了编辑器**：官方预览匹配不到渲染器时会走它的
-「不支持此文件」分支，那个分支**不渲染 `sidebar.right.tab.document.actions` 槽位**，所以
-「✎ 编辑」按钮根本不出现。想编辑就给文件名加个扩展名，或从「打开方式」下拉里选（前提是它
-至少能匹配到可选档）。
+编辑器只处理 UTF-8 文本（超过 1 MiB 或不是 UTF-8 的文件会被挡下，见「已知边界」）。
+**没有扩展名的文件（`Makefile`、`LICENSE`）**：官方预览走「不支持此文件」分支，
+`sidebar.right.tab.document.actions` 槽位不渲染，所以预览上没有「✎ 编辑」按钮；从本插件的
+「文件编辑」面板单击文件即可进编辑器。
 
 ## 线上协议
 
@@ -462,14 +454,13 @@ Agent 写文件。
 | 页面报「Failed to load plugins … loaded without registering `@dongasai/dsh-editor` via `__ModuleLoader__.load`」，插件整个不出来 | **跟别的插件撞了顶层变量名**。宿主把 profile 里所有 client bundle **拼成一个 classic script**（不按包隔离作用域），两个插件各有一个同名顶层 `const` 就会让整条 combo 抛 `SyntaxError`、**一个都不注册** —— 而这条报错**完全不提撞名**（真踩过：与 `@dongasai/dsh-sidebar-terminal` 的顶层 `const PACKAGE_NAME` 相撞）。`node --check` 也查不出来，因为单看每个文件语法都是好的 | 跑 `node reference/probes/combo-scope.mjs`：它按宿主的拼法把 profile 里全部 bundle 拼起来解析，并点名是哪两个包撞名。本插件顶层只允许注释 + 一个 IIFE（见 `AGENTS.md` 约束 25） |
 | `dsh plugin --profile web add @dongasai/dsh-editor` 报 `404` / `ERR_PNPM_FETCH_404` | 该 profile 的 pnpm 走的是**镜像 registry**（`registry.npmmirror.com`），刚发的版本还没同步过来；或包名漏了 scope | `npm view @dongasai/dsh-editor version --registry https://registry.npmjs.org/` 先确认线上有；再用 `npm_config_registry=https://registry.npmjs.org/ dsh plugin --profile web add @dongasai/dsh-editor` 装 |
 | 按包名装到了旧版本（比如 `1.2.0`） | 同上：镜像有同步延迟，`@latest` 可能落后一版 | 显式指定 npmjs registry，或钉版本 `@dongasai/dsh-editor@1.3.2` |
-| 打开文件只有只读预览，没有「✎ 编辑」按钮 | 该文件没匹配到任何渲染器，预览头部的 actions 槽位没挂上（没有扩展名的文件是典型） | 换文件名加扩展名，或从「打开方式」下拉选「编辑器」 |
+| 打开文件只有只读预览，没有「✎ 编辑」按钮 | 该文件没匹配到官方预览的正文分支，预览头部的 actions 槽位没挂上（没有扩展名的文件、官方「不支持此文件」的分支是典型） | 从本插件「文件编辑」面板单击该文件进编辑器；或点开同目录其他文本文件 |
 | 预览工具栏上没有「🗑 删除」按钮 | 同上：这一条也注册在 `sidebar.right.tab.document.actions` 槽位，槽位没挂就没有；编辑器页签里也没有（编辑器不是官方预览） | 回到该文件的预览页签再删，或用终端 / Agent 删 |
 | 删除报「文件已变更，未删除」 | 版本闸生效：从你点「删除」到点「确认删除」之间文件被改过 | 看一眼是不是模型在写；确认要删就再点「仍然删除」 |
 | 删除报 404 `not-found` | 文件已经不在了（模型 / 别的工具刚删掉，或本来就不是文件） | 页签可以直接关掉；刷新文件树 |
 | 删除报 403 `denied` / `outside-workspace` | 会话是 `read-only` 沙箱，或目标不在该会话工作区内 | 换可写会话，或确认文件属于当前工作区 |
 | 删除报「删除请求没有到达 Host」 | 请求根本没到（网络 / 页面 / 反向代理） | 文件没有被删除，重试即可；连着必现就看代理是否拦了 `/workspace-editor/delete` |
 | 删除报「Host 侧还没有这条删除路由」 | 改过 `index.js` 但只刷新了页面：这条路由还没注册，静态 fallback 对 POST 回 405 | **重启 Harness**；文件没有被删除 |
-| 「打开方式」下拉里没有「编辑器」 | 该扩展名不在 `OPTIONAL_EXTENSIONS` 里 | 直接点「✎ 编辑」按钮；要长期支持就在 `client.js` 里加扩展名 |
 | 状态条一直是「读取中…」然后转成读取失败 | 该会话 / 路径读不出来（文件被删、权限、不是文本） | 文案里有 Host 的原始说明；不是 UTF-8、含 NUL 或超过 1 MiB 的文件本来就只能只读看 |
 | 保存后横幅说「磁盘上的文件在编辑期间变过」 | 版本闸生效：内容被模型或别的工具改过 | 选「加载磁盘版本」看对方改了什么，或确认要覆盖再点「覆盖保存」 |
 | 保存时提示「文件已存在，没有覆盖」 | 走的是 `create` 模式（新建语义） | 这是刻意的：新建入口不会覆盖同名文件 |
@@ -514,7 +505,7 @@ Agent 写文件。
 | 检查 | 手段 | 期望 |
 |---|---|---|
 | Loader 行激活 | Host provider `Config`.`listConfigs`，`{ name: "@dongasai/dsh-editor" }`（或按 id `workspace-editor`） | 目录里出现该 entry 且 Config 正常 —— 即 `apply()` 跑完（`cordis.patch.yml` 插的是 `id: workspace-editor` / `name: '@dongasai/dsh-editor'`） |
-| 渲染器注册 + 正文 | Client provider `Slots`.`listSubTree`，`root: sidebar.right.tab.document` | occupants 里出现 `@dongasai/dsh-editor/text` 与 `.../text-option`，`active: true` |
+| 文档渲染器（不应注册） | Client provider `Slots`.`listSubTree`，`root: sidebar.right.tab.document` | occupants 里**不出现** `@dongasai/dsh-editor/text` / `.../text-option`；官方预览保持原样 |
 | 编辑器页签注册 + 正文 | 同上，`root: sidebar.right.pane.tab` | occupants 里出现 `@dongasai/dsh-editor/tab`，`active: true` |
 | 「编辑」按钮注册 | 同上，`root: sidebar.right.tab.document.actions` | occupants 里出现 `{ id: workspace-editor, order: 5 }`，`active: true` |
 | 「删除」按钮注册 | 同上，`root: sidebar.right.tab.document.actions` | occupants 里出现 `{ id: workspace-editor-delete, order: 6 }`，`active: true`（排在「编辑」后面） |
@@ -539,10 +530,11 @@ Agent 写文件。
 **UI 与交互**（按钮点下去开不开页签、状态条、两处横幅、页签怎么排布、草稿能不能活过切换）
 没有前端测试环境，命令行替代不了。手工走一遍：
 
-1. `.json` / `.yaml` / `.txt` 默认就是编辑器：底部状态条显示「已与磁盘同步」，改一个字变
-   「未保存的修改」且「保存」变品牌色，点「保存」或 Ctrl/Cmd+S 变「已保存」，磁盘同步变化。
-2. 打开一个 `.md` 或 `.ts`（默认是官方预览），点工具栏上的**「✎ 编辑」** —— 同一张页签
-   应变成标题为「编辑 main.ts」的编辑器页签（位置不变、不新增页签），正文可编辑；
+1. `.json` / `.yaml` / `.txt` / `.md` 打开都应是**官方只读预览**（不是编辑器），预览工具栏的
+   「打开方式」下拉里也不应出现「编辑器」—— 证明本插件没有注册文档渲染器抢默认。
+2. 在官方预览工具栏点**「✎ 编辑」** —— 同一张页签应变成标题为「编辑 文件名」的编辑器页签
+   （位置不变、不新增页签），正文可编辑：底部状态条显示「已与磁盘同步」，改一个字变
+   「未保存的修改」且「保存」变品牌色，点「保存」或 Ctrl/Cmd+S 变「已保存」，磁盘同步变化；
    该文件的编辑器页签已开着时再点只聚焦，不会开出第二个。
 3. 编辑器页签里点「换行：开 / 关」应在自动换行与横向滚动间切换。
    - **状态条上的路径**：「已与磁盘同步」右边应跟着这个文件的**相对路径**（工作区内的文件是
@@ -752,8 +744,10 @@ npm ≥ 11.5.1），不需要额外安装。
   认不出的后缀也不上色（比硬套关键字表更不容易误导）。细节见「编辑器长什么样」。
 - **点「✎ 编辑」会把预览页签换成编辑器页签**，不能把预览就地换成编辑器正文 —— 后者的开关在
   文档预览自己的 store 里，外部插件没有公开入口。想回预览：点编辑器状态条上的
-  **「切回原生预览」**（预览页签顶掉编辑器页签，一对反向操作）；默认就由本插件渲染的那类文件
-  （`.json` / `.yaml` 等，见第 2 步）切回去后仍是本插件的渲染器，只是页签换成了官方那张。
+  **「切回原生预览」**（预览页签顶掉编辑器页签，一对反向操作）；切回去是官方原来的只读预览。
+- **本插件不注册文档渲染器**：官方预览对所有文件（包括 `.json` / `.yaml` 这类）保持原样只读，
+  「打开方式」下拉里也不会出现「编辑器」。要编辑请走「✎ 编辑」按钮、文件树单击或行号引用
+  chip —— 这是刻意的（本插件只新增一套编辑器，不替换官方原有的预览）。
 - **官方文件树仍然只读**（不改官方 `ui-sidebar-files`）：改名 / 新建 / 删除要在**本插件的**
   「文件编辑」面板里做，或在预览工具栏上删单个文件（那条只对「预览得出来」的文件生效，
   编辑器页签里没有）。

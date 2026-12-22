@@ -20,120 +20,7 @@
         const MAX_EDIT_CHARS = 1024 * 1024;
         const FILE_ADDRESS_PREFIX = "dsh-resource://file/";
         const NATIVE_PREVIEW_KIND = "text";
-        const DEFAULT_EXTENSIONS = [
-          "txt",
-          "text",
-          "log",
-          "json",
-          "jsonc",
-          "json5",
-          "jsonl",
-          "ndjson",
-          "yaml",
-          "yml",
-          "toml",
-          "ini",
-          "cfg",
-          "conf",
-          "config",
-          "env",
-          "properties",
-          "lock"
-        ];
-        const OPTIONAL_EXTENSIONS = [
-          "md",
-          "markdown",
-          "mdx",
-          "rst",
-          "adoc",
-          "tex",
-          "html",
-          "htm",
-          "xhtml",
-          "xml",
-          "xsl",
-          "xslt",
-          "svg",
-          "css",
-          "scss",
-          "sass",
-          "less",
-          "js",
-          "mjs",
-          "cjs",
-          "jsx",
-          "ts",
-          "mts",
-          "cts",
-          "tsx",
-          "vue",
-          "svelte",
-          "astro",
-          "py",
-          "pyi",
-          "rb",
-          "go",
-          "rs",
-          "java",
-          "kt",
-          "kts",
-          "scala",
-          "swift",
-          "cs",
-          "php",
-          "c",
-          "h",
-          "cc",
-          "cpp",
-          "cxx",
-          "hpp",
-          "hh",
-          "hxx",
-          "m",
-          "mm",
-          "lua",
-          "pl",
-          "pm",
-          "r",
-          "jl",
-          "dart",
-          "ex",
-          "exs",
-          "erl",
-          "hrl",
-          "hs",
-          "clj",
-          "cljs",
-          "sh",
-          "bash",
-          "zsh",
-          "fish",
-          "ksh",
-          "ps1",
-          "psm1",
-          "bat",
-          "cmd",
-          "sql",
-          "graphql",
-          "gql",
-          "proto",
-          "csv",
-          "tsv",
-          "gradle",
-          "groovy",
-          "cmake",
-          "mk",
-          "diff",
-          "patch",
-          "asm",
-          "s",
-          "nim",
-          "zig",
-          "v"
-        ];
         const EDITOR_TAB_PATTERN = "dsh-resource://workspace-editor/**";
-        const DEFAULT_RENDERER_ID = "@dongasai/dsh-editor/text";
-        const OPTIONAL_RENDERER_ID = "@dongasai/dsh-editor/text-option";
         const EDITOR_TAB_ID = "@dongasai/dsh-editor/tab";
         const EDITOR_KIND = "workspace-editor";
         const IMAGE_TAB_ID = "@dongasai/dsh-editor/image";
@@ -146,7 +33,6 @@
         let filesClipboard = null;
         const CSS = `
 .dsh-we-root{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:var(--dsh-content-font-size-secondary,13px)}
-.dsh-we-fill{position:absolute;inset:0}
 .dsh-we-pane{flex:auto;height:100%}
 .dsh-we-bar{display:flex;align-items:center;gap:8px;flex:none;padding:6px 10px;border-bottom:.5px solid var(--dsw-alias-border-l1);font-size:12px;color:var(--dsw-alias-label-secondary)}
 .dsh-we-spacer{flex:1 1 auto}
@@ -287,7 +173,6 @@
 .dsh-wef-plugin{flex:none;margin:0;padding:6px 10px;border-top:.5px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `;
         const zh = {
-          "viewer.title": "\u7F16\u8F91\u5668",
           "tab.title": "\u7F16\u8F91 {name}",
           "action.edit": "\u7F16\u8F91",
           "action.nativePreview": "\u5207\u56DE\u539F\u751F\u9884\u89C8",
@@ -464,7 +349,6 @@
           "lineRef.title": "\u5728\u7F16\u8F91\u5668\u4E2D\u6253\u5F00 {path}\uFF08{line}\uFF09"
         };
         const en = {
-          "viewer.title": "Editor",
           "tab.title": "Edit {name}",
           "action.edit": "Edit",
           "action.nativePreview": "Back to native preview",
@@ -650,17 +534,6 @@
           } catch {
             return null;
           }
-        }
-        function parseSessionFileAddress(address) {
-          if (typeof address !== "string" || !address.startsWith(FILE_ADDRESS_PREFIX)) return null;
-          const parts = addressParts(address);
-          if (parts[0] !== "session") return null;
-          const id = parts[1];
-          const segments = parts.slice(2);
-          if (id === void 0 || id === "" || segments.length === 0) return null;
-          const decoded = decodeSegments(segments);
-          if (decoded === null) return null;
-          return { sessionId: decodeURIComponent(id), path: decoded.join("/") };
         }
         function absoluteFileAddress(path) {
           const normalized = path.replace(/\\/gu, "/");
@@ -2627,9 +2500,8 @@
                     else closeFind();
                   }
                 }, glyph("search", 14), t("find.open")),
-                // 「切回原生预览」只在编辑器**页签**里出现（DocumentBody 是渲染器模式，正文已经在
-                // 官方预览里了，不需要再切回去）。与预览头部的「✎ 编辑」是一对反向操作：用官方文档
-                // 预览页签顶掉这张编辑器页签；草稿按 module 级 drafts 兜着，不会因此丢。
+                // 「切回原生预览」只在编辑器**页签**里出现。与预览头部的「✎ 编辑」是一对反向操作：
+                // 用官方文档预览页签顶掉这张编辑器页签；草稿按 module 级 drafts 兜着，不会因此丢。
                 onBackToPreview !== void 0 && h("button", {
                   type: "button",
                   className: "dsh-we-button",
@@ -2860,39 +2732,6 @@
               )
             );
           }
-          function DocumentBody(props) {
-            const { resourceAddress, content, wrap, scrollportRef, t, inputActions } = props;
-            const request = content !== void 0 && content !== null && content.kind === "renderer" ? content : null;
-            const file = React.useMemo(() => parseSessionFileAddress(resourceAddress), [resourceAddress]);
-            if (file === null || request === null) {
-              return h(
-                "div",
-                { className: "dsh-we-root dsh-we-fill", "data-workspace-editor": "unavailable" },
-                h("style", null, CSS),
-                h(
-                  "div",
-                  { className: "dsh-we-message" },
-                  h("p", { className: "dsh-we-message-text" }, t("status.noAddress"))
-                )
-              );
-            }
-            return h(EditorSurface, {
-              t,
-              sessionId: file.sessionId,
-              path: file.path,
-              wrap: wrap === true,
-              scrollportRef,
-              reloadKey: `r${String(request.revision)}`,
-              variant: "dsh-we-fill",
-              onLoaded: (version) => {
-                request.loaded(version);
-              },
-              onFailed: () => {
-                request.failed();
-              },
-              inputActions
-            });
-          }
           function PaneBody(props) {
             const { useTabInfo, sessionId, t, inputActions } = props;
             let tab = null;
@@ -3110,7 +2949,7 @@
               }, t("action.cancel"))
             );
           }
-          return { DocumentBody, PaneBody, EditAction, DeleteAction };
+          return { PaneBody, EditAction, DeleteAction };
         }
         const FILES_TAB_ID = "@dongasai/dsh-editor/files";
         const FILES_KIND = "workspace-editor-files";
@@ -5550,7 +5389,6 @@ ${d.entries.map((e) => `  ${e}`).join("\n")}`
         const inject = [
           "slots",
           "locale",
-          "documentPreviews",
           "remote",
           "remote.workspaceFiles",
           "sidebarRightTabs",
@@ -5580,15 +5418,11 @@ ${d.entries.map((e) => `  ${e}`).join("\n")}`
         }
         function apply(ctx) {
           const t = ctx.locale.bind(NS);
-          const { DocumentBody, PaneBody, EditAction, DeleteAction } = createEditor(ctx);
+          const { PaneBody, EditAction, DeleteAction } = createEditor(ctx);
           const batchDialog = createBatchListDialog(ctx);
           const { BatchListDialogContent, openBatchList } = batchDialog;
           const { FilesPanel } = createFilesPanel(ctx, { openBatchList });
           const { ImageBody } = createImageBody(ctx);
-          const bands = [
-            { id: DEFAULT_RENDERER_ID, extensions: DEFAULT_EXTENSIONS, priority: "extension" },
-            { id: OPTIONAL_RENDERER_ID, extensions: OPTIONAL_EXTENSIONS, priority: "builtin" }
-          ];
           ctx.effect(() => ctx.locale.register(NS, { zh, en }), "workspace-editor: dictionaries");
           ctx.inject(["uiConversation"], (scoped) => {
             scoped.effect(() => scoped.uiConversation.userText.register(LINE_REFERENCE_RULE), "workspace-editor: line reference rule");
@@ -5599,21 +5433,6 @@ ${d.entries.map((e) => `  ${e}`).join("\n")}`
             priority: 100,
             locale: NS
           }, createLineReferenceNode(ctx))), "workspace-editor: line reference chip");
-          for (const band of bands) {
-            ctx.effect(() => ctx.documentPreviews.register({
-              id: band.id,
-              extensions: band.extensions,
-              priority: band.priority,
-              title: () => t("viewer.title"),
-              loading: "renderer",
-              wrap: true
-            }), `workspace-editor: ${band.id} metadata`);
-            ctx.effect(() => ctx.slots.inject("sidebar.right.tab.document", () => ctx.slots.register({
-              name: "sidebar.right.tab.document",
-              key: band.id,
-              locale: NS
-            }, DocumentBody)), `workspace-editor: ${band.id} body`);
-          }
           ctx.effect(() => ctx.sidebarRightTabs.register({
             id: EDITOR_TAB_ID,
             kind: EDITOR_KIND,

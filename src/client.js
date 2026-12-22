@@ -1,19 +1,15 @@
 /**
  * @module @dongasai/dsh-editor/client
  *
- * **工作区文件编辑器 —— 浏览器半边**。给右侧栏补上「改」的能力，一共三个入口，
- * 共用同一份可编辑正文（`EditorSurface`）：
+ * **工作区文件编辑器 —— 浏览器半边**。给右侧栏补上「改」的能力，但**不碰官方预览**：
+ * 不注册任何文档渲染器，官方预览对所有文件都保持原来的只读视图；本插件只新增一条自己的
+ * 编辑器页签，共用同一份可编辑正文（`EditorSurface`），从三个入口进来：
  *
- * 1. **文档渲染器（默认档，`priority: 'extension'`）**：数据 / 配置 / 纯文本类扩展名。
- *    这些文件在官方渲染器里本来只有只读纯文本或代码预览，没有行号跳转等不可替代的能力，
- *    所以让编辑器直接当默认视图 —— 从文件树点开就能改、就能存。
- * 2. **文档渲染器（可选档，`priority: 'builtin'`）**：代码 / 文档类扩展名。官方已有更合适的
- *    只读渲染器（Markdown 排版、代码高亮 + 行号定位），编辑器只作为「打开方式」下拉里的
- *    一个选项出现，不抢默认。
- * 3. **「编辑」按钮 + 编辑器页签**：预览工具栏上的按钮，对**任何文本文件**一键进编辑器 ——
- *    它用编辑器页签**顶掉**当前那张预览页签（同一个面板、同一个位置，`replaceTab`），
- *    该文件的编辑器页签已经开着时就聚焦它。这是给 `.md` / `.ts` 这类「默认不进编辑器」的
- *    文件准备的快捷入口 —— 不用去「打开方式」下拉里翻。
+ * 1. **预览头部的「编辑」按钮 + 编辑器页签**：官方预览工具栏上的按钮，对**任何文本文件**
+ *    一键进编辑器 —— 它用编辑器页签**顶掉**当前那张预览页签（同一个面板、同一个位置，
+ *    `replaceTab`），该文件的编辑器页签已经开着时就聚焦它。
+ * 2. **「文件编辑」面板**：自带文件树的页类型，单击文件开编辑器页签。
+ * 3. **聊天里的行号引用 chip**：点击后打开编辑器页签并定位到行。
  *
  * ## 为什么按钮是「换页签」而不是「就地切换渲染器」
  *
@@ -25,18 +21,18 @@
  * `canOpen`、**不查 patterns**），于是编辑器页签既不会跟官方预览抢自动打开的文件，又能
  * 一键到达、且不留下两张同文件的页签。
  *
+ * **也刻意不注册文档渲染器**：哪怕 `priority: 'builtin'` 在官方已有渲染器时只是「打开方式」
+ * 里的备选，它也仍会给官方没有专门渲染器的后缀（`.env` 等）当上默认视图 —— 本插件的本意是
+ * **新增一套编辑器**，不是替换官方原有的只读预览。想看原生预览，切回官方页签即可。
+ *
  * ## 数据不丢的三条规矩（改代码时别踩）
  *
  * 1. **未保存草稿活过重挂**：切标签 / 关掉页签再打开都会卸载正文组件，草稿放在模块级
  *    `drafts` 里按 `会话 + 路径` 索引，重挂时恢复（纯派生的 UI 缓存，保存或丢弃后立刻删）。
- * 2. **磁盘变化不覆盖草稿**：渲染器模式下文件在磁盘上变了会推进 `content.revision`；
- *    缓冲区是脏的时候就只提示、不覆盖，横幅里由用户选「加载磁盘版本」还是「继续编辑」。
+ * 2. **磁盘变化不覆盖草稿**：编辑器不订阅磁盘自动刷新；磁盘在外部被改过时，保存会被版本闸
+ *    拦下（见 3），不会静默覆盖。点「重新加载」是显式丢弃本地修改重读磁盘。
  * 3. **保存带版本闸**：保存时把「缓冲区基线对应的版本」作为 `expectedVersion` 送上去，
  *    磁盘变过就返回 `stale-version`，横幅里让用户显式点「覆盖保存」。
- *
- * 另外（渲染器模式）：读盘后**总是**把读到的磁盘版本回报给 `content.loaded(version)`，
- * 即使缓冲区是脏的 —— 文档预览的 owner 用这个版本号判断「磁盘变了没有」，若回报旧版本，
- * 它的自动刷新会一直认为需要重读，形成重读循环。
  *
  * ## 把文件与行号发到对话输入框
  *
@@ -175,26 +171,6 @@ window.__ModuleLoader__.load({
      */
     const NATIVE_PREVIEW_KIND = 'text'
 
-    /** 默认档扩展名：官方只有只读纯文本 / 代码预览的数据、配置、日志类文件。 */
-    const DEFAULT_EXTENSIONS = [
-      'txt', 'text', 'log', 'json', 'jsonc', 'json5', 'jsonl', 'ndjson',
-      'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'config', 'env', 'properties', 'lock',
-    ]
-
-    /** 可选档扩展名：已有 Markdown / 代码高亮 / 行号定位等更合适默认视图的文件。 */
-    const OPTIONAL_EXTENSIONS = [
-      'md', 'markdown', 'mdx', 'rst', 'adoc', 'tex',
-      'html', 'htm', 'xhtml', 'xml', 'xsl', 'xslt', 'svg',
-      'css', 'scss', 'sass', 'less',
-      'js', 'mjs', 'cjs', 'jsx', 'ts', 'mts', 'cts', 'tsx', 'vue', 'svelte', 'astro',
-      'py', 'pyi', 'rb', 'go', 'rs', 'java', 'kt', 'kts', 'scala', 'swift', 'cs', 'php',
-      'c', 'h', 'cc', 'cpp', 'cxx', 'hpp', 'hh', 'hxx', 'm', 'mm',
-      'lua', 'pl', 'pm', 'r', 'jl', 'dart', 'ex', 'exs', 'erl', 'hrl', 'hs', 'clj', 'cljs',
-      'sh', 'bash', 'zsh', 'fish', 'ksh', 'ps1', 'psm1', 'bat', 'cmd',
-      'sql', 'graphql', 'gql', 'proto', 'csv', 'tsv', 'gradle', 'groovy', 'cmake', 'mk',
-      'diff', 'patch', 'asm', 's', 'nim', 'zig', 'v',
-    ]
-
     /**
      * 编辑器页签类型刻意声明一个**命中不了任何真实地址**的 pattern：这样它永远不参与自动
      * 排名（普通打开文件仍旧是官方预览），而显式指定 kind 的打开不看 pattern（见侧边栏的
@@ -202,9 +178,7 @@ window.__ModuleLoader__.load({
      */
     const EDITOR_TAB_PATTERN = 'dsh-resource://workspace-editor/**'
 
-    /** 两档渲染器与页签类型的 id（正文组件同一份，注册在各自的槽位里）。 */
-    const DEFAULT_RENDERER_ID = '@dongasai/dsh-editor/text'
-    const OPTIONAL_RENDERER_ID = '@dongasai/dsh-editor/text-option'
+    /** 编辑器页签类型的 id。 */
     const EDITOR_TAB_ID = '@dongasai/dsh-editor/tab'
 
     /** 编辑器页签的 kind（`openResource(address, { kind })` 里用的名字）。 */
@@ -252,7 +226,6 @@ window.__ModuleLoader__.load({
     /** 组件本地样式：随组件挂载渲染、卸载即消失，只用主题令牌。 */
     const CSS = `
 .dsh-we-root{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:var(--dsh-content-font-size-secondary,13px)}
-.dsh-we-fill{position:absolute;inset:0}
 .dsh-we-pane{flex:auto;height:100%}
 .dsh-we-bar{display:flex;align-items:center;gap:8px;flex:none;padding:6px 10px;border-bottom:.5px solid var(--dsw-alias-border-l1);font-size:12px;color:var(--dsw-alias-label-secondary)}
 .dsh-we-spacer{flex:1 1 auto}
@@ -395,7 +368,6 @@ window.__ModuleLoader__.load({
 
     /** 界面文案。 */
     const zh = {
-      'viewer.title': '编辑器',
       'tab.title': '编辑 {name}',
       'action.edit': '编辑',
       'action.nativePreview': '切回原生预览',
@@ -573,7 +545,6 @@ window.__ModuleLoader__.load({
     }
 
     const en = {
-      'viewer.title': 'Editor',
       'tab.title': 'Edit {name}',
       'action.edit': 'Edit',
       'action.nativePreview': 'Back to native preview',
@@ -771,24 +742,6 @@ window.__ModuleLoader__.load({
       } catch {
         return null
       }
-    }
-
-    /**
-     * 解析 `dsh-resource://file/session/<sessionId>/<分段编码路径>`（官方语法：逐段 percent
-     * 编码、`/` 保留为分隔符、绝对路径带一个空的首段）。
-     * @param address - 文档正文拿到的资源地址。
-     * @returns `{ sessionId, path }`；不是会话文件地址时为 null。
-     */
-    function parseSessionFileAddress(address) {
-      if (typeof address !== 'string' || !address.startsWith(FILE_ADDRESS_PREFIX)) return null
-      const parts = addressParts(address)
-      if (parts[0] !== 'session') return null
-      const id = parts[1]
-      const segments = parts.slice(2)
-      if (id === undefined || id === '' || segments.length === 0) return null
-      const decoded = decodeSegments(segments)
-      if (decoded === null) return null
-      return { sessionId: decodeURIComponent(id), path: decoded.join('/') }
     }
 
     /**
@@ -2311,7 +2264,7 @@ window.__ModuleLoader__.load({
     /**
      * 造出本插件的三个组件（闭包持有客户端上下文，Remote 读接口在这里取）。
      * @param ctx - 客户端根上下文。
-     * @returns 文档渲染器正文、页签正文、预览头部的「编辑」按钮。
+     * @returns 编辑器页签正文、预览头部的「编辑」/「删除」按钮。
      */
     function createEditor(ctx) {
       /**
@@ -2506,7 +2459,7 @@ window.__ModuleLoader__.load({
           return () => { observer.disconnect() }
         }, [syncHighlight, syncGutter])
 
-        // 读盘：外部信号（渲染器模式的 revision）或本地重载按钮变化时重读。
+        // 读盘：重新加载按钮推进 token、导航修订变化或本地重载键变化时重读。
         React.useEffect(() => {
           const controller = new AbortController()
           let cancelled = false
@@ -3082,9 +3035,8 @@ window.__ModuleLoader__.load({
             title: t('find.openTitle'),
             onClick: () => { if (find === null) openFind(); else closeFind() },
           }, glyph('search', 14), t('find.open')),
-          // 「切回原生预览」只在编辑器**页签**里出现（DocumentBody 是渲染器模式，正文已经在
-          // 官方预览里了，不需要再切回去）。与预览头部的「✎ 编辑」是一对反向操作：用官方文档
-          // 预览页签顶掉这张编辑器页签；草稿按 module 级 drafts 兜着，不会因此丢。
+          // 「切回原生预览」只在编辑器**页签**里出现。与预览头部的「✎ 编辑」是一对反向操作：
+          // 用官方文档预览页签顶掉这张编辑器页签；草稿按 module 级 drafts 兜着，不会因此丢。
           onBackToPreview !== undefined && h('button', {
             type: 'button',
             className: 'dsh-we-button',
@@ -3279,42 +3231,12 @@ window.__ModuleLoader__.load({
         sendMenuItem('open-terminal', t('files.openTerminal'), (event) => { void openEditorTerminal(event?.currentTarget ?? null) }, { icon: 'terminal' })))
       }
 
-      /**
-       * 文档渲染器正文（入口 1 / 2）：从资源地址取出会话与路径，把 owner 的
-       * `content.loaded/failed` 接上。
-       * @param props - 文档正文槽位交来的 props（含 `inputActions`：本会话输入框的公开写入面）。
-       * @returns 编辑器正文，或地址不可用时的说明。
-       */
-      function DocumentBody(props) {
-        const { resourceAddress, content, wrap, scrollportRef, t, inputActions } = props
-        const request = content !== undefined && content !== null && content.kind === 'renderer' ? content : null
-        const file = React.useMemo(() => parseSessionFileAddress(resourceAddress), [resourceAddress])
-        if (file === null || request === null) {
-          return h('div', { className: 'dsh-we-root dsh-we-fill', 'data-workspace-editor': 'unavailable' },
-            h('style', null, CSS),
-            h('div', { className: 'dsh-we-message' },
-              h('p', { className: 'dsh-we-message-text' }, t('status.noAddress'))))
-        }
-        return h(EditorSurface, {
-          t,
-          sessionId: file.sessionId,
-          path: file.path,
-          wrap: wrap === true,
-          scrollportRef,
-          reloadKey: `r${String(request.revision)}`,
-          variant: 'dsh-we-fill',
-          onLoaded: (version) => { request.loaded(version) },
-          onFailed: () => { request.failed() },
-          inputActions,
-        })
-      }
-
-      /**
-       * 编辑器页签正文（入口 3）：目标来自打开时带的 `navigation.params`，没有参数时
-       * 回落到解析地址里的绝对路径。
-       * @param props - 页签正文槽位交来的 props（含 `inputActions`：本会话输入框的公开写入面）。
-       * @returns 编辑器正文，或目标不可用时的说明。
-       */
+    /**
+     * 编辑器页签正文（入口 1 / 2 / 3 最终都落到这里）：目标来自打开时带的 `navigation.params`，
+     * 没有参数时回落到解析地址里的绝对路径。
+     * @param props - 页签正文槽位交来的 props（含 `inputActions`：本会话输入框的公开写入面）。
+     * @returns 编辑器正文，或目标不可用时的说明。
+     */
       function PaneBody(props) {
         const { useTabInfo, sessionId, t, inputActions } = props
         let tab = null
@@ -3601,7 +3523,7 @@ window.__ModuleLoader__.load({
           }, t('action.cancel')))
       }
 
-      return { DocumentBody, PaneBody, EditAction, DeleteAction }
+      return { PaneBody, EditAction, DeleteAction }
     }
 
     /** 「文件编辑」面板：页签类型 id / kind，以及树上每个目录的观察节流。 */
@@ -6502,11 +6424,10 @@ window.__ModuleLoader__.load({
      */
     const LIST_BATCH_PATH = '/workspace-editor/list-batch'
 
-    /** 浏览器侧需要的服务：槽位、文案、文档渲染器注册表、右侧栏页签，以及工作区文件的读接口。 */
+    /** 浏览器侧需要的服务：槽位、文案、右侧栏页签，以及工作区文件的读接口。 */
     const inject = [
       'slots',
       'locale',
-      'documentPreviews',
       'remote',
       'remote.workspaceFiles',
       'sidebarRightTabs',
@@ -6535,24 +6456,21 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * 客户端插件正文：注册两档文档渲染器、编辑器页签类型、预览头部的「编辑」「删除」按钮，
+     * 客户端插件正文：注册编辑器页签类型、预览头部的「编辑」「删除」按钮，
      * 以及「文件编辑」工具面板（页签类型 + 自带文件树）。
+     * 刻意**不注册文档渲染器**：官方预览保持对每个文件的只读视图，编辑器只在显式进入时出现。
      * @param ctx - 客户端根上下文。
      * @returns 无。
      */
     function apply(ctx) {
       const t = ctx.locale.bind(NS)
-      const { DocumentBody, PaneBody, EditAction, DeleteAction } = createEditor(ctx)
+      const { PaneBody, EditAction, DeleteAction } = createEditor(ctx)
       // 「批量列目录」真正落地的位置：文件树工具条与右键菜单（入口在组件里，实现在
       // `createBatchListDialog` 的 `openBatchList`）。弹窗状态活在那个工厂里，所以要带进面板。
       const batchDialog = createBatchListDialog(ctx)
       const { BatchListDialogContent, openBatchList } = batchDialog
       const { FilesPanel } = createFilesPanel(ctx, { openBatchList })
       const { ImageBody } = createImageBody(ctx)
-      const bands = [
-        { id: DEFAULT_RENDERER_ID, extensions: DEFAULT_EXTENSIONS, priority: 'extension' },
-        { id: OPTIONAL_RENDERER_ID, extensions: OPTIONAL_EXTENSIONS, priority: 'builtin' },
-      ]
       ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'workspace-editor: dictionaries')
 
       // 行号引用：给聊天文本注册本插件自己的规则（`@路径#L2` / `@路径 #L2`），并注册
@@ -6567,22 +6485,6 @@ window.__ModuleLoader__.load({
         priority: 100,
         locale: NS,
       }, createLineReferenceNode(ctx))), 'workspace-editor: line reference chip')
-
-      for (const band of bands) {
-        ctx.effect(() => ctx.documentPreviews.register({
-          id: band.id,
-          extensions: band.extensions,
-          priority: band.priority,
-          title: () => t('viewer.title'),
-          loading: 'renderer',
-          wrap: true,
-        }), `workspace-editor: ${band.id} metadata`)
-        ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register({
-          name: 'sidebar.right.tab.document',
-          key: band.id,
-          locale: NS,
-        }, DocumentBody)), `workspace-editor: ${band.id} body`)
-      }
 
       ctx.effect(() => ctx.sidebarRightTabs.register({
         id: EDITOR_TAB_ID,

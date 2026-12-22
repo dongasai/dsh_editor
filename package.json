@@ -2,7 +2,7 @@
   "name": "@dongasai/dsh-editor",
   "version": "1.3.2",
   "type": "module",
-  "description": "Edit, create, rename, copy, delete and paste workspace files in the DSH web GUI: an editable document renderer, a file-tree sidebar tool with its own clipboard, and six trusted host routes.",
+  "description": "Edit, create, rename, copy, delete and paste workspace files in the DSH web GUI: an editor tab (without replacing the native preview), a file-tree sidebar tool with its own clipboard, and six trusted host routes.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dongasai/dsh_editor.git"
@@ -18,7 +18,7 @@
   "icon": "./icon.svg",
   "meta": {
     "title": "工作区文件编辑器",
-    "description": "在右侧栏直接编辑并整理工作区文件：预览里改完就存，外加一个自带文件树的「文件编辑」工具。"
+    "description": "新增一套编辑器：在预览头部点「编辑」进编辑器改完就存，外加一个自带文件树的「文件编辑」工具；官方预览保持原来的只读视图。"
   },
   "exports": {
     ".": "./index.js",

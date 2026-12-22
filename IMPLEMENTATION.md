@@ -36,8 +36,6 @@ Harness 启动（profile 作用域）
 浏览器加载（bundle 由 dsh-client-modules 从磁盘现读）
   └─ client.js 的 factory → apply(ctx)
        ├─ locale.register(NS, { zh, en })
-       ├─ documentPreviews.register × 2    默认档（extension）/ 可选档（builtin）
-       ├─ slots.register × 2               sidebar.right.tab.document 的两份正文
        ├─ sidebarRightTabs.register         kind: workspace-editor（pattern 命中不了真实地址）
        ├─ slots.register                   sidebar.right.pane.tab 的编辑器正文
        ├─ slots.register                   sidebar.right.tab.document.actions 的「✎ 编辑」按钮（order 5）
@@ -48,7 +46,7 @@ Harness 启动（profile 作用域）
        │              否则系统剪贴板里的文件（Ctrl/Cmd+V 的 paste 事件，或 navigator.clipboard.read）
        │              → POST /workspace-editor/upload（base64 → 新文件）
        └─ shortcuts.register                workspace.editor.files（Ctrl/Cmd+Alt+E）
-                    ↓ 三个入口共用
+                    ↓ 编辑器页签正文（三种方式打开的都是它）
               EditorSurface：读盘 → 草稿 → 版本闸保存 → 冲突横幅
                     ├─ 语法高亮层：textarea 底下那层可见文字（字透明）+ Custom Highlight API 上色
                     ↓ 读走 ctx.remote.workspaceFiles.readBytes / list / stat / changes（官方只读接口）
@@ -79,18 +77,28 @@ Harness 启动（profile 作用域）
 错误处理是**按 `code` 分支**的（`stale-version` → 冲突横幅；`not-observed` → 「文件已存在」），
 而不是抛一个类型化异常。
 
-### D2 三档入口，正文只有一份
+### D2 只新增编辑器页签，不注册文档渲染器
 
-「在右侧栏编辑」有三种进入方式，它们**不是三套实现**：
+本插件的本意是**新增一套编辑器**，不是替换官方原有的只读预览（2026-12-22 按用户澄清修正）。
+所以 `documentPreviews.register` 一个都不注册：官方预览对所有文件（`.json` / `.yaml` 也一样）
+保持原样，右上角「打开方式」里也不会出现本插件。编辑器只有**编辑器页签**这一种形态，
+从三种方式打开：
 
-| 入口 | 注册点 | 为什么需要它 |
+| 触发方式 | 挂点 | 说明 |
 |---|---|---|
-| 默认档渲染器 | `documentPreviews.register` + `sidebar.right.tab.document` | 数据 / 配置 / 纯文本类文件官方本来也只有只读预览，直接当默认视图 |
-| 可选档渲染器 | 同上（`priority: 'builtin'`） | 官方已有更合适的只读渲染器（Markdown 排版、代码高亮 + 行号），编辑器只做「打开方式」里的备选 |
-| 编辑器页签 | `sidebarRightTabs.register` + `sidebar.right.pane.tab` | 给「默认不进编辑器」的文件一个一键入口，且能顶掉预览页签 |
+| 预览工具栏的「✎ 编辑」 | `sidebar.right.tab.document.actions`（order 5） | 用编辑器页签顶掉当前预览页签 |
+| 「文件编辑」面板单击文件 | `FilesTree` 的单击动作 | 只打开本插件的页签，不顶掉面板 |
+| 聊天里的行号引用 chip | `conversation.user.text.node` | 打开编辑器页签并定位到行 |
 
-三者共用同一个 `EditorSurface`，差别只在 props（`variant`、`wrap`、`reloadKey` 与
-`onLoaded` / `onFailed` 回调）。**改正文逻辑只需要改一处**；要加「第四种入口」时也照这个形状做。
+三种方式最终都开同一个 `kind: 'workspace-editor'` 页签、共用同一份 `EditorSurface` 正文；
+差别只在打开时带的 `params`（路径、会话、行号）。**改正文逻辑只需要改一处**。
+编辑器页签类型声明一个命中不了任何真实地址的 pattern，因此它永远不参与自动排名 ——
+普通打开文件仍旧是官方预览，编辑器只在按钮 / 显式打开时出现。
+
+> 早先版本还注册过两档文档渲染器（`extension` 档抢 `.json` / `.yaml` 等的默认视图、
+> `builtin` 档当「打开方式」备选），这会让本插件的编辑框出现在官方预览页签里，等于替换了
+> 原有预览，已全部移除。**不要再加回来**：「打开方式里多一个编辑器」对官方没有专门渲染器的
+> 后缀仍会变成默认视图，无法保证「不碰原有预览」。
 
 ### D3 「✎ 编辑」换的是页签，不是渲染器
 
@@ -274,7 +282,7 @@ route(ctx, req, res, endpoint)             ※ 路由准入（WebServer auth:'re
   `paste` 事件只处理文件：纯文本一律不 `preventDefault`（往这棵树里贴文本没有去处），剪贴板里
   的**目录**明确说不支持 —— 浏览器拿得到目录入口、拿不到它的内容（这条也写进了 README 的已知边界）。
 - **图片预览是一个页签类型，不是一个文档渲染器**：官方已经有图片渲染器（`IMAGE_MEDIA_TYPES` 八种
-  后缀 + 共享缩放视图），注册一个默认档渲染器会把它顶掉 —— 而这里要解决的**不是**「官方看不了
+  后缀 + 共享缩放视图），注册一个文档渲染器会把它顶掉 —— 而这里要解决的**不是**「官方看不了
   图片」，而是「本插件的文件树点图片会落到文本编辑器上」（读盘按 UTF-8 严格解码 → 「这个文件不是
   UTF-8 文本」）。所以走与编辑器页签同一套做法：`sidebarRightTabs.register` 一个新 kind +
   `sidebar.right.pane.tab` 正文，pattern 同样命中不了真实地址（图片的自动打开仍归官方），只有
@@ -292,7 +300,7 @@ route(ctx, req, res, endpoint)             ※ 路由准入（WebServer auth:'re
   各面只负责把结果渲染成自己位置的横幅 —— 它们是同一件事（「这个文件 / 条目的路径」与「在这个
   目录开终端」），复制两份必然分叉。两个面共用的还有一次性提示的状态机 `useNotice`（成功自己消失、
   失败粘住），只有剪贴板与终端服务本身是外部的。编辑器这一侧多两个细节：路径优先用读盘拿到的
-  `absolutePath`（渲染器入口给的可能是相对路径），而**文件所在目录**要用 `directoryOfFile()` 算 ——
+  `absolutePath`（页签 `params` 给的可能是相对路径），而**文件所在目录**要用 `directoryOfFile()` 算 ——
   路径里没有分隔符时不能把文件名当目录（那是 `cd` 到自己），要回工作区根；拿不到工作区根时
   相对路径回落到绝对路径，不凭空造一个假的相对路径。
 - **在终端打开**：官方 `remote.terminal.create` 只有 `shellPath`（**没有 cwd**），页签 params 也只有
@@ -522,15 +530,14 @@ DSH 官方的 `@` 语法把 `@` 到空白前的整段当路径，`@路径#L15` �
 
 ### 规矩 2：磁盘变化不覆盖草稿
 
-渲染器模式下文件在磁盘上变了会推进 `content.revision`（owner 给的信号），正文据此重读。此时：
+编辑器页签不订阅磁盘自动刷新（没有文档渲染器就没有 `content.revision` 这种 owner 信号）。磁盘在
+外部被改过时，手里的正文不会被改掉；保存时由规矩 3 的版本闸拦下，横幅里让用户选「覆盖保存」或
+「加载磁盘版本」。点「重新加载」是显式丢弃本地修改、重读磁盘。
 
-- 缓冲区**干净** → 直接换成新内容；
-- 缓冲区**脏** → 只把新版本记进 `doc.diskVersion` 并亮「磁盘上的文件已被改动」横幅，
-  正文一个字都不动，由用户选「加载磁盘版本」还是「继续编辑」。
-
-还有一条反直觉的（**别删**）：读盘后**总是**把读到的磁盘版本回报给 `content.loaded(version)`，
-**即使缓冲区是脏的**。文档预览的 owner 用这个版本号判断「磁盘变了没有」，若在脏的时候回报旧
-版本，它的自动刷新会一直认为需要重读 —— 形成重读循环。
+`EditorSurface` 仍保留可选的 `onLoaded` / `onFailed` 回调与「读盘后发现缓冲区脏就只更新
+`doc.diskVersion`、不改正文」的分支，供将来有 owner 驱动的入口；如果谁重新给它接上信号，
+下面这条仍然成立：读盘后**总是**把读到的磁盘版本回报给 `content.loaded(version)`，**即使缓冲区
+是脏的**（回报旧版本会让 owner 的自动刷新陷入重读循环）。
 
 ### 规矩 3：保存带版本闸，冲突要人点
 
@@ -743,7 +750,7 @@ React 卸载整棵子树 —— 编辑器白屏（探针抓到的真 bug）。�
 |---|---|
 | [README.md](README.md) | 用法：安装、怎么进编辑器、线上协议、排错、怎么验证、已知边界 |
 | [index.js](index.js) | Host 半边全部实现（六条路由、三道闸、版本闸、`node:fs` 的 errno 映射、base64 校验） |
-| [client.js](client.js) | 浏览器半边全部实现（三档入口、`EditorSurface`、草稿与冲突、删除按钮、文件编辑面板与剪贴板 / 粘贴、语法高亮层与令牌表） |
+| [client.js](client.js) | 浏览器半边全部实现（编辑器页签、`EditorSurface`、草稿与冲突、删除按钮、文件编辑面板与剪贴板 / 粘贴、语法高亮层与令牌表） |
 | [cordis.patch.yml](cordis.patch.yml) | profile 里的插入行 |
 | [package.json](package.json) | bundle 清单：`dsh.bundle.patch` + `dsh.client` |
 | [AGENTS.md](AGENTS.md) | 给代理的速查：命令、约束清单、改动连带项 |

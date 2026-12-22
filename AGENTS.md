@@ -8,12 +8,13 @@
 
 `@dongasai/dsh-editor` —— DSH 插件，一个包两半：**Host 半边** [index.js](index.js) 注册六条变更
 路由（`/workspace-editor/` 下的 `write` / `delete` / `mkdir` / `rename` / `copy` / `upload`）；
-**浏览器半边** [client.js](client.js) 在右侧栏注册可编辑的文档渲染器、一个编辑器页签类型、预览
-头部的「✎ 编辑」与「🗑 删除」按钮，以及一个自带文件树、自带剪贴板的工具面板 **「文件编辑」**。
+**浏览器半边** [client.js](client.js) 在右侧栏**新增**一个编辑器页签类型、预览头部的「✎ 编辑」与
+「🗑 删除」按钮，以及一个自带文件树、自带剪贴板的工具面板 **「文件编辑」**。**不注册文档渲染器**。
 
 三句话概括设计：变更走**自注册的 HTTP 路由**（新增 Remote 命名空间需要构建期生成物，`link:`
-安装走不通）；三档入口（默认渲染器 / 可选渲染器 / 编辑器页签）**共用同一份正文**，「文件编辑」
-是一个**页类型**（`sidebarRightTabs.register`，没有新槽位）；破坏性变更**带版本闸**、覆盖性变更
+安装走不通）；编辑器只有**编辑器页签**一种形态（预览按钮 / 文件树单击 / 行号引用 chip 三种触发
+方式都开它），**共用同一份正文**，官方预览保持原样只读；「文件编辑」是一个**页类型**
+（`sidebarRightTabs.register`，没有新槽位）；破坏性变更**带版本闸**、覆盖性变更
 **带排他**（目标必须不存在），磁盘中途变过就停下来问人，不静默覆盖、也不静默删除。
 
 ## 命令
@@ -55,7 +56,7 @@ fiber，不会重新读盘。判据（可直接 curl，无需认证）：`GET /w
 | 文件 | 作用 |
 |---|---|
 | [index.js](index.js) | Host 半边全部实现：六条路由共用外壳 + 三道闸 + 版本闸 + `node:fs` 的 errno 映射 + base64 线性校验 |
-| [client.js](client.js) | 浏览器半边全部实现：三档入口 + `EditorSurface` + 语法高亮层与令牌表 + 删除按钮 + 「文件编辑」文件树面板（含剪贴板 / 粘贴）+ 右键菜单动作（复制路径 / 复制相对路径 / 在终端打开，编辑器与文件树共用一份实现）+ 右键「发送到 DSH」（编辑器发 `@路径 #L`，文件树发文件 / 目录引用）与插件自己的行号引用聊天协议（规则 + chip + 点击定位编辑器行） |
+| [client.js](client.js) | 浏览器半边全部实现：编辑器页签 + `EditorSurface` + 语法高亮层与令牌表 + 删除按钮 + 「文件编辑」文件树面板（含剪贴板 / 粘贴）+ 右键菜单动作（复制路径 / 复制相对路径 / 在终端打开，编辑器与文件树共用一份实现）+ 右键「发送到 DSH」（编辑器发 `@路径 #L`，文件树发文件 / 目录引用）与插件自己的行号引用聊天协议（规则 + chip + 点击定位编辑器行） |
 | [cordis.patch.yml](cordis.patch.yml) | 插进 profile 的那一行 |
 | [package.json](package.json) | bundle 清单：`dsh.bundle.patch` + `dsh.client`（`platform` / `immediately` / `inject`） |
 | [locale/zh.json](locale/zh.json) / [locale/en.json](locale/en.json) | 插件列表里的标题与描述 |
@@ -76,10 +77,10 @@ contains → 自判 sandboxPolicy）→ `entryNoFollow` → `requireParentDirect
 `resolveSessionRoot` → `readBody` → `sendFailure` → 若干纯工具函数。
 
 `client.js` 内部顺序：常量（`WRITE_URL` / `DELETE_URL` / `MKDIR_URL` / `RENAME_URL` / `COPY_URL` /
-`UPLOAD_URL` / `MAX_PASTE_BYTES` / 两个扩展名表 / 四个 id（默认渲染器、可选渲染器、编辑器页签、
-图片页签）/ `EDITOR_TAB_PATTERN` / `IMAGE_TAB_PATTERN` / `LINE_REFERENCE_ID` / `LINE_REFERENCE_ORDER` /
+`UPLOAD_URL` / `MAX_PASTE_BYTES` / 两个页签 id（编辑器页签、图片页签）/
+`EDITOR_TAB_PATTERN` / `IMAGE_TAB_PATTERN` / `LINE_REFERENCE_ID` / `LINE_REFERENCE_ORDER` /
 模块级 `drafts` / `inputTargets` / `filesClipboard` / `CSS`）→ 文案 `zh` / `en` → 地址与纯工具
-（`addressParts` / `parseSessionFileAddress` / `absoluteFileAddress` / `fileNameOf` / `paneTarget` /
+（`addressParts` / `absoluteFileAddress` / `fileNameOf` / `paneTarget` /
 `relativizeToCwd` / `resolveReferencePath` / `lineNumberOf` / `offsetOfLine` / `pathReferenceToken` /
 `fileReferenceToken` / `directoryReferenceToken` / `lineReferenceToken` / `LINE_REFERENCE_RULE` /
 `menuAnchorFor` / `sessionCwd` / `writeClipboard` / `readClipboard`）→ **路径工具区**（`/* path-tools:start */` …
@@ -98,7 +99,7 @@ contains → 自判 sandboxPolicy）→ `entryNoFollow` → `requireParentDirect
 `HIGHLIGHT_API_SUPPORTED` + `applyHighlights` / `releaseHighlights` / `rebuildHighlights`（DOM 侧，
 Range 与 `CSS.highlights`）→ `createLineReferenceNode(ctx)`（行号引用 chip：stat + 打开编辑器页签并带
 `line` / `lineEnd`）→ `InputSink`（`conversation.input.dock` 哨兵）→
-`createEditor(ctx)`（`EditorSurface` / `DocumentBody` / `PaneBody` / `EditAction` / `DeleteAction`）
+`createEditor(ctx)`（`EditorSurface` / `PaneBody` / `EditAction` / `DeleteAction`）
 → **两半共用的动作层**（`useNotice` 一次性提示状态机 / `copyPathText` / `copyPathToClipboard` /
 `directoryOfFile` / `openTerminalAt`+`sendCdInto`+`waitForTerminalTab`：编辑器菜单、文件树菜单、
 图片预览菜单三处同一份实现）→ `createImageBody(ctx)`（`ImageBody`：读字节 → Blob 对象 URL →
@@ -140,14 +141,16 @@ Range 与 `CSS.highlights`）→ `createLineReferenceNode(ctx)`（行号引用 c
 
 ### 浏览器半边
 
-7. **三个入口共用 `EditorSurface`**，不要为某个入口复制一份正文逻辑；入口差异只体现在 props
-   （`variant` / `wrap` / `reloadKey` / `onLoaded` / `onFailed`）。
+7. **编辑器正文只有一份 `EditorSurface`**，三种触发方式（预览「✎ 编辑」/ 文件树单击 / 行号引用
+   chip）打开的都是同一个编辑器页签，不要为某个入口复制一份正文逻辑；入口差异只体现在打开时带
+   的 `params` 与 props（`wrap` / `reloadKey` / `onLoaded` / `onFailed`）。
 8. **草稿活过重挂**：卸载时脏则写 `drafts`、干净则删；挂载读盘后有草稿就恢复草稿**及其基线
    版本**。`drafts` 是纯派生的 UI 缓存，保存或丢弃后必须立刻删。
 9. **读盘后总是回报磁盘版本**（`content.loaded(version)`），**即使缓冲区是脏的**。回报旧版本会
-   让 owner 的自动刷新陷入重读循环 —— 这条最容易被「顺手优化」掉。
-10. **磁盘变化不覆盖脏缓冲区**：只亮横幅，正文一个字都不动，由用户选「加载磁盘版本」还是
-   「继续编辑」。
+   让 owner 的自动刷新陷入重读循环 —— 这条最容易被「顺手优化」掉。当前不注册渲染器、页签入口
+   不传 `onLoaded`，但这套可选回调与契约仍留在 `EditorSurface` 里，别删。
+10. **磁盘变化不覆盖脏缓冲区**：重读发现缓冲区是脏的，只更新 `diskVersion` 并亮横幅，正文一个字
+   都不动，由用户选「加载磁盘版本」还是「继续编辑」。
 11. **编辑器页签（以及图片预览页签）的 pattern 必须命中不了真实地址**
     （`dsh-resource://workspace-editor/**` / `dsh-resource://workspace-editor-image/**`）：
     它们一旦能命中，普通打开文件就会被抢走，官方预览（包括官方那个图片渲染器）从此进不来。
@@ -276,7 +279,7 @@ Range 与 `CSS.highlights`）→ `createLineReferenceNode(ctx)`（行号引用 c
     预览页签（源地址是 `absolute` 作用域）；编辑器页签状态条上的「切回原生预览」必须用官方文档
     预览的 kind `text` + **`session` 作用域地址**（`sessionFileAddress`）+ 当前页签 id 作 `replaceTab`
     顶回去 —— 官方 `text` 类型的 `canOpen` 只认 `session`，用错地址会静默开不出预览页签。按钮只
-    挂在 `PaneBody`，不要给 `DocumentBody`（渲染器正文已经在官方预览里）也加一颗。
+    挂在 `PaneBody`（编辑器页签正文；文档渲染器已移除，不要再给别的正文加一颗）。
     `client.js` 现在是 `src/client.js` 经 esbuild 的产物：改完源码必须 `npm run build`，只改产物
     会被下次构建覆盖。
 
@@ -291,6 +294,13 @@ Range 与 `CSS.highlights`）→ `createLineReferenceNode(ctx)`（行号引用 c
     `line` / `lineEnd` / `tab.navigation.revision` 带出来，`EditorSurface` 的定位只动选区与滚动、
     不改草稿；滚动坐标用高亮层的镜像文本建 `Range` 算（换行展开才准），不能拿行号乘行高。
     `uiConversation` 不在时只是聊天里没有行号 chip，编辑器不能因此挂掉。
+
+29. **只新增编辑器，不接管官方预览**（2026-12-22 用户澄清）：**不要** `ctx.documentPreviews.register`
+    注册任何文档渲染器（包括 `priority: 'builtin'` 的「打开方式」备选 —— 对官方没有专门渲染器的
+    后缀它仍会变成默认视图），也**不要**往 `sidebar.right.tab.document` 注册正文。官方预览对所有
+    文件保持原样只读；编辑器只以本插件的页签形态出现（预览「✎ 编辑」按钮 / 文件树单击 / 行号
+    引用 chip 打开）。`documentPreviews` 因此不在 `inject` 里。新增入口请走编辑器页签 + 显式
+    打开，别为了「点开就能改」去抢默认渲染器。
 
 ## 代码风格
 
@@ -377,8 +387,8 @@ handler，否则「该不该冒泡」这一整类问题根本进不了视野；
 
 ## 改动连带项
 
-- 增删扩展名档位（`DEFAULT_EXTENSIONS` / `OPTIONAL_EXTENSIONS` / `priority`）→ 同步 README
-  「哪些文件能进编辑器」表与「怎么用」第 2 步。
+- 动编辑器入口（预览「✎ 编辑」/ 文件树单击 / 行号引用 chip）→ 同步 README 的「怎么用」与
+  「编辑器长什么样」、IMPLEMENTATION 的 D2；**不要为此注册文档渲染器**（约束 29）。
 - 动线上协议（路由路径、字段、错误码、上限）→ 同步 README 的「线上协议」整节、`FS_FAILURES` /
   `NODE_FAILURES` 表与 [client.js](client.js) 里 `WRITE_URL` / `DELETE_URL` / `MKDIR_URL` /
   `RENAME_URL` / `COPY_URL` / `UPLOAD_URL` 的注释；两边路径必须逐字一致，客户端

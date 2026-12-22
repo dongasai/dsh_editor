@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Workspace File Editor",
-    "description": "Edit and organise workspace files right in the sidebar: save from the preview, plus a File editor tool with its own file tree (create, rename, copy, delete, drag to move)."
+    "description": "Adds a separate editor: click Edit in a preview header to open it and save, plus a File editor tool with its own file tree. The native preview stays read-only as before."
   }
 }
