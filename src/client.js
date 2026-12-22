@@ -568,6 +568,8 @@ window.__ModuleLoader__.load({
       'send.failed.busy': '输入框正忙或内容刚变过，没有插入，再试一次。',
       'send.failed.path': '这个文件的路径没法安全地表示成引用。',
       'send.failed.clipboard': '浏览器不让写剪贴板，改用 Ctrl/Cmd+C 吧。',
+      'lineRef.editor': '编辑器',
+      'lineRef.title': '在编辑器中打开 {path}（{line}）',
     }
 
     const en = {
@@ -721,6 +723,8 @@ window.__ModuleLoader__.load({
       'send.failed.busy': 'The input is busy or just changed; nothing was inserted. Try again.',
       'send.failed.path': 'This file path cannot be represented as a reference safely.',
       'send.failed.clipboard': 'The browser refused clipboard access; use Ctrl/Cmd+C instead.',
+      'lineRef.editor': 'Editor',
+      'lineRef.title': 'Open {path} in the editor ({line})',
       'files.batchList': 'Batch list directories (F2)',
       'files.filter': 'Search files and folders',
       'files.filterTitle': 'Filter by name or path (client-side over loaded levels, no disk read)',
@@ -2160,7 +2164,7 @@ window.__ModuleLoader__.load({
      */
     function createLineReferenceNode(ctx) {
       return function LineReferenceNode(props) {
-        const { node, raw, interactive, sessionId } = props
+        const { node, raw, interactive, sessionId, t } = props
         const data = node?.data ?? {}
         const path = typeof data.path === 'string' ? data.path : ''
         const label = typeof data.label === 'string' && data.label !== '' ? data.label : path
@@ -2193,6 +2197,12 @@ window.__ModuleLoader__.load({
         }
 
         const lineText = lineEnd !== null && lineEnd > lineStart ? `#L${String(lineStart)}-${String(lineEnd)}` : `#L${String(lineStart)}`
+        const editLabel = typeof t === 'function' ? t('lineRef.editor') : '编辑器'
+        const labelTitle = typeof t === 'function'
+          ? t('lineRef.title', { path, line: lineText })
+          : `在编辑器中打开 ${path}（${lineText}）`
+        // 这是本插件自己的开关，样式刻意和官方 file chip 区分开：品牌色描边 + 铅笔图标 +
+        // 一个「编辑器」小标签，看到就知道点进去是本插件的编辑器而不是官方预览。
         const style = {
           display: 'inline-flex',
           alignItems: 'center',
@@ -2200,9 +2210,9 @@ window.__ModuleLoader__.load({
           maxWidth: '100%',
           padding: '0 5px',
           margin: '0 1px',
-          border: '.5px solid var(--dsw-alias-border-l2)',
+          border: '1px solid var(--dsw-alias-brand-primary, #4d6bfe)',
           borderRadius: '6px',
-          background: 'var(--dsw-alias-bg-layer-1)',
+          background: 'color-mix(in srgb, var(--dsw-alias-brand-primary, #4d6bfe) 10%, var(--dsw-alias-bg-base))',
           color: 'var(--dsw-alias-label-primary)',
           font: 'inherit',
           lineHeight: '18px',
@@ -2232,13 +2242,33 @@ window.__ModuleLoader__.load({
           }
         }
         const children = [
-          h('span', { key: 'icon', style: { display: 'inline-flex', flex: 'none' } }, glyph('file', 14)),
+          h('span', {
+            key: 'icon',
+            style: { display: 'inline-flex', flex: 'none', color: 'var(--dsw-alias-brand-primary, #4d6bfe)' },
+          }, glyph('rename', 14)),
           h('span', { key: 'name', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
-          h('span', { key: 'line', style: { flex: 'none', opacity: 0.65, fontVariantNumeric: 'tabular-nums' } }, lineText),
+          h('span', {
+            key: 'line',
+            style: { flex: 'none', color: 'var(--dsw-alias-brand-primary, #4d6bfe)', fontVariantNumeric: 'tabular-nums', fontWeight: 600 },
+          }, lineText),
+          h('span', {
+            key: 'editor',
+            style: {
+              flex: 'none',
+              padding: '0 4px',
+              border: '.5px solid var(--dsw-alias-brand-primary, #4d6bfe)',
+              borderRadius: '4px',
+              background: 'color-mix(in srgb, var(--dsw-alias-brand-primary, #4d6bfe) 12%, transparent)',
+              color: 'var(--dsw-alias-brand-primary, #4d6bfe)',
+              fontSize: '11px',
+              lineHeight: '14px',
+            },
+          }, editLabel),
         ]
         const common = {
           className: 'dsh-we-line-ref',
-          title: typeof raw === 'string' ? raw : path,
+          title: labelTitle,
+          'aria-label': labelTitle,
           style,
           'data-workspace-editor-line-ref': path,
           'data-workspace-editor-line-ref-line': String(lineStart),
@@ -6535,6 +6565,7 @@ window.__ModuleLoader__.load({
         name: 'conversation.user.text.node',
         key: LINE_REFERENCE_ID,
         priority: 100,
+        locale: NS,
       }, createLineReferenceNode(ctx))), 'workspace-editor: line reference chip')
 
       for (const band of bands) {

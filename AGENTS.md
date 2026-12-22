@@ -284,7 +284,8 @@ Range 与 `CSS.highlights`）→ `createLineReferenceNode(ctx)`（行号引用 c
     `uiConversation.userText`，order 20（早于官方 `fileReferenceRule` 的 30）—— 同起点时由本插件
     接管；规则要同时识别旧紧凑格式 `@路径#L2` 与空格格式 `@路径 #L2`（含带空格引号路径、
     `#L15-20` 范围），普通无行号的 `@路径` 必须返回 undefined，绝不能吞掉官方引用。
-    `conversation.user.text.node` 必须注册同 id 的 `@dongasai/dsh-editor/line` chip；组件先用
+    `conversation.user.text.node` 必须注册同 id 的 `@dongasai/dsh-editor/line` chip；chip 外观要
+    和官方 file chip 区分（品牌色描边 + 铅笔图标 + 「编辑器」标签），组件先用
     `workspaceFiles.stat` 确认文件存在（查不到退回原文，不造点不开的 chip），点击时用
     `EDITOR_KIND` 打开**本插件编辑器页签**并传 `line` / `lineEnd`。`paneTarget()` 要把
     `line` / `lineEnd` / `tab.navigation.revision` 带出来，`EditorSurface` 的定位只动选区与滚动、

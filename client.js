@@ -459,7 +459,9 @@
           "send.failed.input": "\u73B0\u5728\u6CA1\u6709\u53EF\u7528\u7684\u5BF9\u8BDD\u8F93\u5165\u6846\uFF08\u8FD9\u4E2A\u4F1A\u8BDD\u7684\u5BF9\u8BDD\u533A\u6CA1\u6253\u5F00\uFF0C\u6216\u6B63\u88AB\u5BA1\u6279 / \u95EE\u7B54\u5360\u7528\uFF09\u3002",
           "send.failed.busy": "\u8F93\u5165\u6846\u6B63\u5FD9\u6216\u5185\u5BB9\u521A\u53D8\u8FC7\uFF0C\u6CA1\u6709\u63D2\u5165\uFF0C\u518D\u8BD5\u4E00\u6B21\u3002",
           "send.failed.path": "\u8FD9\u4E2A\u6587\u4EF6\u7684\u8DEF\u5F84\u6CA1\u6CD5\u5B89\u5168\u5730\u8868\u793A\u6210\u5F15\u7528\u3002",
-          "send.failed.clipboard": "\u6D4F\u89C8\u5668\u4E0D\u8BA9\u5199\u526A\u8D34\u677F\uFF0C\u6539\u7528 Ctrl/Cmd+C \u5427\u3002"
+          "send.failed.clipboard": "\u6D4F\u89C8\u5668\u4E0D\u8BA9\u5199\u526A\u8D34\u677F\uFF0C\u6539\u7528 Ctrl/Cmd+C \u5427\u3002",
+          "lineRef.editor": "\u7F16\u8F91\u5668",
+          "lineRef.title": "\u5728\u7F16\u8F91\u5668\u4E2D\u6253\u5F00 {path}\uFF08{line}\uFF09"
         };
         const en = {
           "viewer.title": "Editor",
@@ -612,6 +614,8 @@
           "send.failed.busy": "The input is busy or just changed; nothing was inserted. Try again.",
           "send.failed.path": "This file path cannot be represented as a reference safely.",
           "send.failed.clipboard": "The browser refused clipboard access; use Ctrl/Cmd+C instead.",
+          "lineRef.editor": "Editor",
+          "lineRef.title": "Open {path} in the editor ({line})",
           "files.batchList": "Batch list directories (F2)",
           "files.filter": "Search files and folders",
           "files.filterTitle": "Filter by name or path (client-side over loaded levels, no disk read)",
@@ -1896,7 +1900,7 @@
         }
         function createLineReferenceNode(ctx) {
           return function LineReferenceNode(props) {
-            const { node, raw, interactive, sessionId } = props;
+            const { node, raw, interactive, sessionId, t } = props;
             const data = node?.data ?? {};
             const path = typeof data.path === "string" ? data.path : "";
             const label = typeof data.label === "string" && data.label !== "" ? data.label : path;
@@ -1928,6 +1932,8 @@
               return h("span", null, typeof raw === "string" ? raw : "");
             }
             const lineText = lineEnd !== null && lineEnd > lineStart ? `#L${String(lineStart)}-${String(lineEnd)}` : `#L${String(lineStart)}`;
+            const editLabel = typeof t === "function" ? t("lineRef.editor") : "\u7F16\u8F91\u5668";
+            const labelTitle = typeof t === "function" ? t("lineRef.title", { path, line: lineText }) : `\u5728\u7F16\u8F91\u5668\u4E2D\u6253\u5F00 ${path}\uFF08${lineText}\uFF09`;
             const style = {
               display: "inline-flex",
               alignItems: "center",
@@ -1935,9 +1941,9 @@
               maxWidth: "100%",
               padding: "0 5px",
               margin: "0 1px",
-              border: ".5px solid var(--dsw-alias-border-l2)",
+              border: "1px solid var(--dsw-alias-brand-primary, #4d6bfe)",
               borderRadius: "6px",
-              background: "var(--dsw-alias-bg-layer-1)",
+              background: "color-mix(in srgb, var(--dsw-alias-brand-primary, #4d6bfe) 10%, var(--dsw-alias-bg-base))",
               color: "var(--dsw-alias-label-primary)",
               font: "inherit",
               lineHeight: "18px",
@@ -1967,13 +1973,33 @@
               }
             };
             const children = [
-              h("span", { key: "icon", style: { display: "inline-flex", flex: "none" } }, glyph("file", 14)),
+              h("span", {
+                key: "icon",
+                style: { display: "inline-flex", flex: "none", color: "var(--dsw-alias-brand-primary, #4d6bfe)" }
+              }, glyph("rename", 14)),
               h("span", { key: "name", style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, label),
-              h("span", { key: "line", style: { flex: "none", opacity: 0.65, fontVariantNumeric: "tabular-nums" } }, lineText)
+              h("span", {
+                key: "line",
+                style: { flex: "none", color: "var(--dsw-alias-brand-primary, #4d6bfe)", fontVariantNumeric: "tabular-nums", fontWeight: 600 }
+              }, lineText),
+              h("span", {
+                key: "editor",
+                style: {
+                  flex: "none",
+                  padding: "0 4px",
+                  border: ".5px solid var(--dsw-alias-brand-primary, #4d6bfe)",
+                  borderRadius: "4px",
+                  background: "color-mix(in srgb, var(--dsw-alias-brand-primary, #4d6bfe) 12%, transparent)",
+                  color: "var(--dsw-alias-brand-primary, #4d6bfe)",
+                  fontSize: "11px",
+                  lineHeight: "14px"
+                }
+              }, editLabel)
             ];
             const common = {
               className: "dsh-we-line-ref",
-              title: typeof raw === "string" ? raw : path,
+              title: labelTitle,
+              "aria-label": labelTitle,
               style,
               "data-workspace-editor-line-ref": path,
               "data-workspace-editor-line-ref-line": String(lineStart)
@@ -5570,7 +5596,8 @@ ${d.entries.map((e) => `  ${e}`).join("\n")}`
           ctx.effect(() => ctx.slots.inject("conversation.user.text.node", () => ctx.slots.register({
             name: "conversation.user.text.node",
             key: LINE_REFERENCE_ID,
-            priority: 100
+            priority: 100,
+            locale: NS
           }, createLineReferenceNode(ctx))), "workspace-editor: line reference chip");
           for (const band of bands) {
             ctx.effect(() => ctx.documentPreviews.register({
