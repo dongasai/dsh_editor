@@ -1437,6 +1437,53 @@ window.__ModuleLoader__.load({
       }, paths.map((d) => h('path', { key: d, d })))
     }
 
+    /**
+     * 行号引用 chip 的图标：和插件卡片同一套「文件 + 铅笔」形状，但去掉卡片底色，
+     * 用 `currentColor` 跟着 chip 的品牌色走。
+     * @returns SVG 元素。
+     */
+    function lineRefIcon() {
+      return h('svg', {
+        width: '1.15em',
+        height: '1.15em',
+        viewBox: '0 0 32 32',
+        fill: 'none',
+        'aria-hidden': 'true',
+        focusable: 'false',
+        style: {
+          verticalAlign: '-0.18em',
+          marginRight: '4px',
+          color: 'var(--dsw-alias-brand-primary, #4d6bfe)',
+        },
+      },
+      h('path', {
+        d: 'M9.5 23.4V10.6c0-1.2 1-2.1 2.1-2.1h5.9l5.2 5.2v9.7c0 1.2-1 2.1-2.1 2.1h-9c-1.2 0-2.1-.9-2.1-2.1Z',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: '1.6',
+        strokeLinejoin: 'round',
+      }),
+      h('path', {
+        d: 'M17.2 8.6v5.3h5.4',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: '1.6',
+        strokeLinejoin: 'round',
+      }),
+      h('path', {
+        d: 'M13.2 20.4h5.6',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: '1.6',
+        strokeLinecap: 'round',
+      }),
+      h('path', {
+        d: 'M20.6 24.6l1-3.1 4.4-4.4 2.1 2.1-4.4 4.4-3.1 1Z',
+        fill: 'currentColor',
+        fillOpacity: 0.9,
+      }))
+    }
+
     /* highlight:start —— 语法高亮。这一段是纯函数（不碰 React / DOM），调试脚本按这两个标记截出来单独跑。 */
 
     /**
@@ -2154,24 +2201,31 @@ window.__ModuleLoader__.load({
         const labelTitle = typeof t === 'function'
           ? t('lineRef.title', { path, line: lineText })
           : `在编辑器中打开 ${path}（${lineText}）`
-        // 这是本插件自己的开关，样式刻意和官方 file chip 区分开：品牌色描边 + 铅笔图标 +
-        // 一个「编辑器」小标签，看到就知道点进去是本插件的编辑器而不是官方预览。
+        // 这是本插件自己的引用，样式要和官方 file chip 区分开，但不能做成笨重的方块：
+        // 用 inline（不是 inline-flex —— 官方注释里说过 flex 按第一个 flex item 取基线，
+        // 图标没有文字基线，整块会浮到行上方）+ 轻微品牌色底 / 描边 + 插件图标 + 行号小徽标。
+        const brand = 'var(--dsw-alias-brand-primary, #4d6bfe)'
         const style = {
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '3px',
-          maxWidth: '100%',
-          padding: '0 5px',
-          margin: '0 1px',
-          border: '1px solid var(--dsw-alias-brand-primary, #4d6bfe)',
-          borderRadius: '6px',
-          background: 'color-mix(in srgb, var(--dsw-alias-brand-primary, #4d6bfe) 10%, var(--dsw-alias-bg-base))',
+          display: 'inline',
+          margin: '0 2px',
+          padding: '0 5px 0 4px',
+          border: `1px solid color-mix(in srgb, ${brand} 24%, transparent)`,
+          borderRadius: '5px',
+          background: `color-mix(in srgb, ${brand} 7%, transparent)`,
           color: 'var(--dsw-alias-label-primary)',
           font: 'inherit',
-          lineHeight: '18px',
+          fontWeight: 500,
+          lineHeight: 'inherit',
           verticalAlign: 'baseline',
+          textAlign: 'inherit',
+          letterSpacing: 'inherit',
           textDecoration: 'none',
           cursor: interactive === true ? 'pointer' : 'default',
+          whiteSpace: 'inherit',
+          overflowWrap: 'anywhere',
+          boxDecorationBreak: 'clone',
+          WebkitBoxDecorationBreak: 'clone',
+          appearance: 'none',
         }
         const open = (event) => {
           if (interactive !== true) return
@@ -2195,26 +2249,30 @@ window.__ModuleLoader__.load({
           }
         }
         const children = [
-          h('span', {
-            key: 'icon',
-            style: { display: 'inline-flex', flex: 'none', color: 'var(--dsw-alias-brand-primary, #4d6bfe)' },
-          }, glyph('rename', 14)),
-          h('span', { key: 'name', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
+          lineRefIcon(),
+          h('span', { key: 'name' }, label),
           h('span', {
             key: 'line',
-            style: { flex: 'none', color: 'var(--dsw-alias-brand-primary, #4d6bfe)', fontVariantNumeric: 'tabular-nums', fontWeight: 600 },
+            style: {
+              display: 'inline-block',
+              marginLeft: '3px',
+              padding: '0 3px',
+              borderRadius: '3px',
+              background: `color-mix(in srgb, ${brand} 14%, transparent)`,
+              color: brand,
+              fontSize: '0.85em',
+              lineHeight: '1.4',
+              fontVariantNumeric: 'tabular-nums',
+              fontWeight: 600,
+            },
           }, lineText),
           h('span', {
             key: 'editor',
             style: {
-              flex: 'none',
-              padding: '0 4px',
-              border: '.5px solid var(--dsw-alias-brand-primary, #4d6bfe)',
-              borderRadius: '4px',
-              background: 'color-mix(in srgb, var(--dsw-alias-brand-primary, #4d6bfe) 12%, transparent)',
-              color: 'var(--dsw-alias-brand-primary, #4d6bfe)',
-              fontSize: '11px',
-              lineHeight: '14px',
+              marginLeft: '4px',
+              color: brand,
+              opacity: 0.8,
+              fontSize: '0.8em',
             },
           }, editLabel),
         ]
