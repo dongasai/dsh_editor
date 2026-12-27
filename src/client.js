@@ -1207,6 +1207,36 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 0.4.0 起 `workspaceFiles` Remote 的第二个参数由路径字符串改为 `{ path }` location
+     * （可带 hostId）。用 0.4.0 新增的 `session.searchStream` 做能力探测，让同一份客户端
+     * 同时服务 0.3.x 与 0.4.x：0.3.x 只有 `session.search`。
+     * @param ctx - 客户端根上下文。
+     * @returns 是否为 0.4.0 的 location 参数形式。
+     */
+    function workspaceFilesUseLocation(ctx) {
+      try {
+        const session = typeof ctx.get === 'function' ? ctx.get('remote.session', false) : undefined
+        return typeof session?.searchStream === 'function'
+      } catch {
+        return false
+      }
+    }
+
+    /**
+     * 按宿主的 `workspaceFiles` 签名构造路径参数：0.4.0 起要求 `{ path }`，且路径必须是
+     * 绝对路径（相对引用用会话工作区根解析）；0.3.x 继续传原始字符串。
+     * @param ctx - 客户端根上下文。
+     * @param sessionId - 会话 id。
+     * @param path - 绝对或相对路径。
+     * @returns 路径字符串，或 `{ path }` location。
+     */
+    function workspaceFilesPath(ctx, sessionId, path) {
+      if (!workspaceFilesUseLocation(ctx)) return path
+      const absolute = resolveReferencePath(path, sessionCwd(ctx, sessionId))
+      return { path: absolute ?? path }
+    }
+
+    /**
      * 写剪贴板：优先 async clipboard API；非安全上下文（用局域网 IP 的 http 打开页面）
      * 或旧浏览器没有它，回落到一次性的 textarea + `execCommand('copy')`。
      * @param text - 要写入的文本。
@@ -2184,7 +2214,7 @@ window.__ModuleLoader__.load({
           }
           const controller = new AbortController()
           setPresent(null)
-          void stat(sessionId, path, controller.signal).then((result) => {
+          void stat(sessionId, workspaceFilesPath(ctx, sessionId, path), controller.signal).then((result) => {
             if (!controller.signal.aborted) setPresent(result.ok === true)
           }).catch(() => {
             if (!controller.signal.aborted) setPresent(false)
@@ -2522,7 +2552,7 @@ window.__ModuleLoader__.load({
           const controller = new AbortController()
           let cancelled = false
           void (async () => {
-            const result = await ctx.remote.workspaceFiles.readBytes(sessionId, path, {}, controller.signal)
+            const result = await ctx.remote.workspaceFiles.readBytes(sessionId, workspaceFilesPath(ctx, sessionId, path), {}, controller.signal)
             if (cancelled) return
             if (!result.ok) {
               if (onFailed !== undefined) onFailed()
@@ -3449,7 +3479,7 @@ window.__ModuleLoader__.load({
           void (async () => {
             let result
             try {
-              result = await ctx.remote.workspaceFiles.stat(owner, absolutePath, controller.signal)
+              result = await ctx.remote.workspaceFiles.stat(owner, workspaceFilesPath(ctx, owner, absolutePath), controller.signal)
             } catch (error) {
               result = { ok: false, error: { message: error instanceof Error ? error.message : String(error) } }
             }
@@ -3961,7 +3991,7 @@ window.__ModuleLoader__.load({
           void (async () => {
             let result
             try {
-              result = await ctx.remote.workspaceFiles.readBytes(owner, path, {}, controller.signal)
+              result = await ctx.remote.workspaceFiles.readBytes(owner, workspaceFilesPath(ctx, owner, path), {}, controller.signal)
             } catch (error) {
               if (!cancelled) {
                 const message = error instanceof Error ? error.message : String(error)
@@ -4591,7 +4621,7 @@ window.__ModuleLoader__.load({
           setLevels((prev) => ({ ...prev, [path]: { ...prev[path], phase: prev[path]?.entries === undefined ? 'loading' : 'ready' } }))
           let result
           try {
-            result = await ctx.remote.workspaceFiles.list(sessionId, path, controllerRef.current.signal)
+            result = await ctx.remote.workspaceFiles.list(sessionId, workspaceFilesPath(ctx, sessionId, path), controllerRef.current.signal)
           } catch (failure) {
             result = { ok: false, error: { message: failure instanceof Error ? failure.message : String(failure) } }
           }
@@ -4625,7 +4655,7 @@ window.__ModuleLoader__.load({
           if (watchers.current.has(path)) return
           const stream = ctx.remote.$stream({
             name: `workspace-editor-files ${path}`,
-            open: (signal) => ctx.remote.workspaceFiles.changes(sessionId, path, signal),
+            open: (signal) => ctx.remote.workspaceFiles.changes(sessionId, workspaceFilesPath(ctx, sessionId, path), signal),
             ended: () => new Error(`workspace-editor-files: watch ended (${path})`),
           })
           const task = (async () => {
@@ -5289,7 +5319,7 @@ window.__ModuleLoader__.load({
           const signal = controllerRef.current.signal
           let version
           try {
-            const stat = await ctx.remote.workspaceFiles.stat(sessionId, path, signal)
+            const stat = await ctx.remote.workspaceFiles.stat(sessionId, workspaceFilesPath(ctx, sessionId, path), signal)
             if (stat.ok) version = stat.value.version
           } catch {
             version = undefined
@@ -5297,7 +5327,7 @@ window.__ModuleLoader__.load({
           let count = 0
           if (type === 'directory') {
             try {
-              const listing = await ctx.remote.workspaceFiles.list(sessionId, path, signal)
+              const listing = await ctx.remote.workspaceFiles.list(sessionId, workspaceFilesPath(ctx, sessionId, path), signal)
               if (listing.ok) count = listing.value.entries.length
             } catch {
               count = 0
@@ -5365,7 +5395,7 @@ window.__ModuleLoader__.load({
             setBusy(path)
             let version
             try {
-              const stat = await ctx.remote.workspaceFiles.stat(sessionId, path, signal)
+              const stat = await ctx.remote.workspaceFiles.stat(sessionId, workspaceFilesPath(ctx, sessionId, path), signal)
               if (stat.ok) version = stat.value.version
             } catch {
               version = undefined

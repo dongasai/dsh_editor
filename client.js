@@ -755,6 +755,19 @@
             return void 0;
           }
         }
+        function workspaceFilesUseLocation(ctx) {
+          try {
+            const session = typeof ctx.get === "function" ? ctx.get("remote.session", false) : void 0;
+            return typeof session?.searchStream === "function";
+          } catch {
+            return false;
+          }
+        }
+        function workspaceFilesPath(ctx, sessionId, path) {
+          if (!workspaceFilesUseLocation(ctx)) return path;
+          const absolute = resolveReferencePath(path, sessionCwd(ctx, sessionId));
+          return { path: absolute ?? path };
+        }
         async function writeClipboard(text) {
           try {
             await navigator.clipboard.writeText(text);
@@ -1836,7 +1849,7 @@
               }
               const controller = new AbortController();
               setPresent(null);
-              void stat(sessionId, path, controller.signal).then((result) => {
+              void stat(sessionId, workspaceFilesPath(ctx, sessionId, path), controller.signal).then((result) => {
                 if (!controller.signal.aborted) setPresent(result.ok === true);
               }).catch(() => {
                 if (!controller.signal.aborted) setPresent(false);
@@ -2075,7 +2088,7 @@
               const controller = new AbortController();
               let cancelled = false;
               void (async () => {
-                const result = await ctx.remote.workspaceFiles.readBytes(sessionId, path, {}, controller.signal);
+                const result = await ctx.remote.workspaceFiles.readBytes(sessionId, workspaceFilesPath(ctx, sessionId, path), {}, controller.signal);
                 if (cancelled) return;
                 if (!result.ok) {
                   if (onFailed !== void 0) onFailed();
@@ -2900,7 +2913,7 @@
               void (async () => {
                 let result;
                 try {
-                  result = await ctx.remote.workspaceFiles.stat(owner, absolutePath, controller.signal);
+                  result = await ctx.remote.workspaceFiles.stat(owner, workspaceFilesPath(ctx, owner, absolutePath), controller.signal);
                 } catch (error) {
                   result = { ok: false, error: { message: error instanceof Error ? error.message : String(error) } };
                 }
@@ -3257,7 +3270,7 @@
               void (async () => {
                 let result;
                 try {
-                  result = await ctx.remote.workspaceFiles.readBytes(owner, path, {}, controller.signal);
+                  result = await ctx.remote.workspaceFiles.readBytes(owner, workspaceFilesPath(ctx, owner, path), {}, controller.signal);
                 } catch (error) {
                   if (!cancelled) {
                     const message = error instanceof Error ? error.message : String(error);
@@ -3727,7 +3740,7 @@
               setLevels((prev) => ({ ...prev, [path]: { ...prev[path], phase: prev[path]?.entries === void 0 ? "loading" : "ready" } }));
               let result;
               try {
-                result = await ctx.remote.workspaceFiles.list(sessionId, path, controllerRef.current.signal);
+                result = await ctx.remote.workspaceFiles.list(sessionId, workspaceFilesPath(ctx, sessionId, path), controllerRef.current.signal);
               } catch (failure) {
                 result = { ok: false, error: { message: failure instanceof Error ? failure.message : String(failure) } };
               }
@@ -3752,7 +3765,7 @@
               if (watchers.current.has(path)) return;
               const stream = ctx.remote.$stream({
                 name: `workspace-editor-files ${path}`,
-                open: (signal) => ctx.remote.workspaceFiles.changes(sessionId, path, signal),
+                open: (signal) => ctx.remote.workspaceFiles.changes(sessionId, workspaceFilesPath(ctx, sessionId, path), signal),
                 ended: () => new Error(`workspace-editor-files: watch ended (${path})`)
               });
               const task = (async () => {
@@ -4207,7 +4220,7 @@
               const signal = controllerRef.current.signal;
               let version;
               try {
-                const stat = await ctx.remote.workspaceFiles.stat(sessionId, path, signal);
+                const stat = await ctx.remote.workspaceFiles.stat(sessionId, workspaceFilesPath(ctx, sessionId, path), signal);
                 if (stat.ok) version = stat.value.version;
               } catch {
                 version = void 0;
@@ -4215,7 +4228,7 @@
               let count = 0;
               if (type === "directory") {
                 try {
-                  const listing = await ctx.remote.workspaceFiles.list(sessionId, path, signal);
+                  const listing = await ctx.remote.workspaceFiles.list(sessionId, workspaceFilesPath(ctx, sessionId, path), signal);
                   if (listing.ok) count = listing.value.entries.length;
                 } catch {
                   count = 0;
@@ -4264,7 +4277,7 @@
                 setBusy(path);
                 let version;
                 try {
-                  const stat = await ctx.remote.workspaceFiles.stat(sessionId, path, signal);
+                  const stat = await ctx.remote.workspaceFiles.stat(sessionId, workspaceFilesPath(ctx, sessionId, path), signal);
                   if (stat.ok) version = stat.value.version;
                 } catch {
                   version = void 0;
